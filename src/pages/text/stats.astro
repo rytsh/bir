@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import TextStatsTool from "../../components/tools/TextStatsTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/text/stats");
+---
+
+<Layout title="Word Counter and Text Statistics" description={tool?.description} keywords={tool?.keywords} currentPath="/text/stats">
+  <h1 slot="navbar-title">Text Statistics</h1>
+  <TextStatsTool client:load />
+</Layout>

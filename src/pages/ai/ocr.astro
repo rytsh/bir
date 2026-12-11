@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import ImageOcrTool from "../../components/tools/ImageOcrTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/ai/ocr");
+---
+
+<Layout title="Image to Text OCR" description={tool?.description} keywords={tool?.keywords} currentPath="/ai/ocr">
+  <h1 slot="navbar-title">Image OCR</h1>
+  <ImageOcrTool client:load />
+</Layout>

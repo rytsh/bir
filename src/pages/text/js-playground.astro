@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import JsPlaygroundTool from "../../components/tools/JsPlaygroundTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/text/js-playground");
+---
+
+<Layout title="JavaScript Playground" description={tool?.description} keywords={tool?.keywords} currentPath="/text/js-playground">
+  <h1 slot="navbar-title">JS Playground</h1>
+  <JsPlaygroundTool client:load />
+</Layout>

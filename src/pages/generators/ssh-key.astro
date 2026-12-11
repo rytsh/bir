@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import SshKeyTool from "../../components/tools/SshKeyTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/generators/ssh-key");
+---
+
+<Layout title="SSH Key Generator and Fingerprint Inspector" description={tool?.description} keywords={tool?.keywords} currentPath="/generators/ssh-key">
+  <h1 slot="navbar-title">SSH Key</h1>
+  <SshKeyTool client:load />
+</Layout>

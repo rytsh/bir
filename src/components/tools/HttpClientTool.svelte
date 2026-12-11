@@ -1,5 +1,6 @@
 <script lang="ts">
   import { get as idbGet, set as idbSet } from "idb-keyval";
+  import { CURL_TARGETS } from "../../lib/curl-targets.ts";
 
   type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
   type BodyKind = "none" | "json" | "text" | "form-urlencoded" | "form-data" | "binary";
@@ -435,21 +436,87 @@
     }
   }
 
-  function copyAsCurl() {
-    let cmd = `curl -X ${method} '${paramsToUrl()}'`;
+  const shellQuote = (value: string): string => `'${value.replace(/'/g, "'\\''")}'`;
+
+  function buildCurl(): string {
+    let finalUrl = paramsToUrl();
+    if (auth.kind === "apikey" && auth.apiKeyName && auth.apiKeyIn === "query") {
+      try {
+        const u = new URL(finalUrl);
+        u.searchParams.set(auth.apiKeyName, auth.apiKeyValue);
+        finalUrl = u.toString();
+      } catch {
+        // keep the URL as typed
+      }
+    }
+    let cmd = `curl -X ${method} ${shellQuote(finalUrl)}`;
     for (const h of headers) {
-      if (h.enabled && h.key) cmd += ` \\\n  -H '${h.key}: ${h.value}'`;
+      if (h.enabled && h.key) cmd += ` \\\n  -H ${shellQuote(`${h.key}: ${h.value}`)}`;
     }
     if (auth.kind === "basic") {
-      cmd += ` \\\n  -u '${auth.username}:${auth.password}'`;
+      cmd += ` \\\n  -u ${shellQuote(`${auth.username}:${auth.password}`)}`;
     } else if (auth.kind === "bearer") {
-      cmd += ` \\\n  -H 'Authorization: Bearer ${auth.token}'`;
+      cmd += ` \\\n  -H ${shellQuote(`Authorization: Bearer ${auth.token}`)}`;
+    } else if (auth.kind === "apikey" && auth.apiKeyName && auth.apiKeyIn === "header") {
+      cmd += ` \\\n  -H ${shellQuote(`${auth.apiKeyName}: ${auth.apiKeyValue}`)}`;
     }
-    if (bodyKind === "json" || bodyKind === "text" || bodyKind === "form-urlencoded") {
-      cmd += ` \\\n  -d '${bodyText.replace(/'/g, "'\\''")}'`;
+    if (method !== "GET" && method !== "HEAD") {
+      if (bodyKind === "json") {
+        if (!headers.some((h) => h.enabled && h.key.toLowerCase() === "content-type")) cmd += ` \\\n  -H 'Content-Type: application/json'`;
+        cmd += ` \\\n  --data-raw ${shellQuote(bodyText)}`;
+      } else if (bodyKind === "text") {
+        cmd += ` \\\n  --data-raw ${shellQuote(bodyText)}`;
+      } else if (bodyKind === "form-urlencoded") {
+        for (const line of bodyText.split("\n")) {
+          if (line.includes("=")) cmd += ` \\\n  --data-urlencode ${shellQuote(line)}`;
+        }
+      } else if (bodyKind === "form-data") {
+        for (const line of bodyText.split("\n")) {
+          if (line.includes("=")) cmd += ` \\\n  -F ${shellQuote(line)}`;
+        }
+      } else if (bodyKind === "binary" && bodyBinary) {
+        cmd += ` \\\n  --data-binary ${shellQuote(`@${bodyBinary.name}`)}`;
+      }
     }
-    navigator.clipboard.writeText(cmd).catch(() => {});
+    return cmd;
   }
+
+  let copyNotice = $state("");
+  function notify(message: string) {
+    copyNotice = message;
+    setTimeout(() => {
+      if (copyNotice === message) copyNotice = "";
+    }, 1800);
+  }
+
+  function copyAsCurl() {
+    navigator.clipboard.writeText(buildCurl()).then(() => notify("cURL copied"), () => notify("Clipboard access was denied"));
+  }
+
+  let codeMenuOpen = $state(false);
+  $effect(() => {
+    if (!codeMenuOpen) return;
+    const handler = () => (codeMenuOpen = false);
+    const t = setTimeout(() => document.addEventListener("click", handler), 0);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("click", handler);
+    };
+  });
+
+  async function copyAsCode(targetId: string) {
+    codeMenuOpen = false;
+    const target = CURL_TARGETS.find((item) => item.id === targetId);
+    if (!target) return;
+    try {
+      const lib = (await import("curlconverter")) as unknown as Record<string, (command: string) => string>;
+      await navigator.clipboard.writeText(lib[target.fn]!(buildCurl()));
+      notify(`${target.label} code copied`);
+    } catch (e) {
+      notify(`Could not convert: ${(e as Error).message}`);
+    }
+  }
+  const QUICK_TARGETS = ["javascript", "node-axios", "python", "go", "rust", "php", "csharp", "java", "powershell", "httpie", "http"];
 
   function fmtTime(ts: number): string {
     return new Date(ts).toLocaleTimeString(undefined, { hour12: false });
@@ -650,12 +717,33 @@
         >
           Copy cURL
         </button>
+        <div class="relative">
+          <button type="button"
+            onclick={() => (codeMenuOpen = !codeMenuOpen)}
+            class="px-3 py-2 text-xs bg-(--color-bg-alt) border border-(--color-border) text-(--color-text-muted) hover:text-(--color-text) transition-colors"
+            aria-haspopup="menu"
+            aria-expanded={codeMenuOpen}
+          >
+            Copy as code ▾
+          </button>
+          {#if codeMenuOpen}
+            <div class="absolute z-20 right-0 top-full mt-1 bg-(--color-bg-alt) border border-(--color-border) shadow-lg flex flex-col min-w-[13rem]" role="menu">
+              {#each QUICK_TARGETS as id (id)}
+                <button type="button" role="menuitem" onclick={() => copyAsCode(id)} class="px-3 py-1.5 text-left text-xs text-(--color-text) hover:bg-(--color-bg) transition-colors">
+                  {CURL_TARGETS.find((item) => item.id === id)?.label}
+                </button>
+              {/each}
+              <a href={`/converter/curl/?curl=${encodeURIComponent(buildCurl())}`} class="px-3 py-1.5 text-xs text-(--color-text-muted) hover:text-(--color-text) border-t border-(--color-border)">More languages…</a>
+            </div>
+          {/if}
+        </div>
         <button type="button"
           onclick={() => (showCurlImport = !showCurlImport)}
           class="px-3 py-2 text-xs bg-(--color-bg-alt) border border-(--color-border) text-(--color-text-muted) hover:text-(--color-text) transition-colors"
         >
           Import cURL
         </button>
+        {#if copyNotice}<span class="text-xs text-(--color-text-muted)" role="status">{copyNotice}</span>{/if}
       </div>
 
       {#if showCurlImport}

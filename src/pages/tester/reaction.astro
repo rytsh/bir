@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import ReactionTimeTool from "../../components/tools/ReactionTimeTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/tester/reaction");
+---
+
+<Layout title="Reaction Time Test" description={tool?.description} keywords={tool?.keywords} currentPath="/tester/reaction">
+  <h1 slot="navbar-title">Reaction Time</h1>
+  <ReactionTimeTool client:load />
+</Layout>

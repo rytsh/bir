@@ -6,7 +6,7 @@ A collection of open-source developer utilities that run directly in your browse
 
 > **[1.tools](https://1.tools)**
 
-__-__ **80+ tools** across 10 categories -- encoding, generation, conversion, networking, and more  
+__-__ **150+ tools** across 13 categories -- encoding, generation, conversion, networking, and more  
 __-__ **Privacy-first** -- most tools run entirely in-browser; your data never leaves your device  
 __-__ **WASM-powered** -- heavy workloads (document conversion, media processing, AI models) run via WebAssembly  
 __-__ **PWA support** -- installable as a standalone app with offline capabilities  
@@ -16,15 +16,15 @@ __-__ **Dark / Light theme** -- system preference detection with manual toggle
 
 | Category | Notes |
 |---|:---|
-| AI | On-device models via WASM (SmolLM2, M2M-100) |
+| AI | On-device models via WASM (SmolLM2, M2M-100, Whisper), token counter, OCR, text to speech |
 | Codecs | AES, Base64, JWT, PGP, Morse, and more |
-| Converters | Includes WASM tools (Pandoc, FFmpeg, Cron) and API-backed currency exchange |
-| Generators | UUID/ULID/Nano ID, hash, password, barcode/QR, TOTP |
+| Converters | Includes WASM tools (Pandoc, FFmpeg, Cron), XLSX/CSV spreadsheet, cURL to code, and API-backed currency exchange |
+| Generators | UUID/ULID/Nano ID, hash, password and strength checker, SSH keys, barcode/QR, TOTP |
 | Graphics | Color picker, image compression/resize, EXIF viewer, CSS generators |
 | Network | DNS, WHOIS, SSL checker, subnet calculator, WebRTC (API-backed) |
 | Party | Dice, coin flipper, name picker, camera |
-| Tester | Browser info, dead pixel, input/gamepad, screen resolution |
-| Text | Diff, regex, Markdown preview, ASCII art, emoji picker |
+| Tester | Browser info, benchmark, WebUSB/WebHID/NFC/serial, input/gamepad, reaction time |
+| Text | Diff, regex, word counter, JavaScript playground, Markdown preview, ASCII art |
 | Timers | Chronometer, countdown, world clock |
 
 ## Tech Stack

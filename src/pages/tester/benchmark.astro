@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import BenchmarkTool from "../../components/tools/BenchmarkTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/tester/benchmark");
+---
+
+<Layout title="Browser Benchmark - CPU, GPU and Storage" description={tool?.description} keywords={tool?.keywords} currentPath="/tester/benchmark">
+  <h1 slot="navbar-title">Benchmark</h1>
+  <BenchmarkTool client:load />
+</Layout>

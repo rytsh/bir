@@ -425,6 +425,356 @@ export const toolGuides: Record<string, ToolGuide> = {
       { question: "Is my JSON uploaded?", answer: privacyAnswer },
     ],
   },
+  "ssh-key": {
+    title: "SSH Key Generator – Ed25519, ECDSA & RSA Keys and Fingerprints",
+    intro:
+      "SSH Key creates new SSH key pairs in the same OpenSSH format as ssh-keygen: Ed25519, ECDSA on the P-256, P-384, and P-521 curves, or RSA 3072 and 4096. It also inspects existing keys. Paste a public key, an authorized_keys file, an OpenSSH private key, or a PEM key from OpenSSL to see its type, size, and the SHA256 and MD5 fingerprints that servers and GitHub show, and convert PEM keys to OpenSSH format. Keys are generated with your browser's Web Crypto API.",
+    steps: [
+      "Choose a key type. Ed25519 is the best default; pick RSA only for old servers.",
+      "Add a comment such as your email or machine name, then generate the key.",
+      "Download both files into ~/.ssh and run chmod 600 on the private key.",
+      "Add a passphrase with ssh-keygen -p, then copy the public key to the server or GitHub.",
+      "To check a key, switch to Inspect and paste it or open the file.",
+    ],
+    faq: [
+      {
+        question: "Which SSH key type should I use?",
+        answer:
+          "Ed25519 is short, fast, and supported by OpenSSH 6.5 and later, GitHub, GitLab, and most servers. Use ECDSA P-256 if a system requires NIST curves, and RSA 3072 or 4096 only for legacy systems.",
+      },
+      {
+        question: "How do I find the fingerprint of an SSH key?",
+        answer:
+          "Paste the public or private key in Inspect mode. The SHA256 fingerprint matches ssh-keygen -lf and the value GitHub shows in your SSH key settings. The MD5 form matches ssh-keygen -E md5 -lf.",
+      },
+      {
+        question: "Why is there no passphrase option?",
+        answer:
+          "Encrypting OpenSSH keys requires the bcrypt KDF, which this tool does not implement. Add a passphrase after downloading with ssh-keygen -p -f ~/.ssh/id_ed25519.",
+      },
+      {
+        question: "Is it safe to generate a private key in a browser?",
+        answer:
+          "The key is generated with the browser's cryptographic random number generator and never leaves the page. For keys that protect critical systems, generating them on the machine that will use them with ssh-keygen is still the most conservative choice.",
+      },
+    ],
+  },
+  "curl-converter": {
+    title: "cURL to Code Converter – Python, JavaScript, Go, PHP & More",
+    intro:
+      "cURL to Code turns a curl command into working code in more than 30 languages and libraries, including fetch, axios, Python requests, Go net/http, Rust reqwest, PHP, Java, Kotlin, C#, PowerShell, Swift, Dart, Ruby, HTTPie, and Ansible. Browser DevTools can copy any network request as cURL, so this is the fastest way to reproduce an API call in your own code. Headers, query strings, JSON and form bodies, basic auth, and cookies are converted.",
+    steps: [
+      "In browser DevTools, right-click a request in the Network tab and choose Copy as cURL.",
+      "Paste the command into the input.",
+      "Choose a language or library.",
+      "Copy or download the generated code. Warnings list curl options that the target cannot express.",
+    ],
+    faq: [
+      {
+        question: "How do I convert curl to Python?",
+        answer: "Paste the curl command and select Python (requests). The output builds headers, params, and json or data arguments for requests.",
+      },
+      {
+        question: "Is the request sent when I convert it?",
+        answer: "No. The command is only parsed and translated in your browser. Nothing is sent to the URL in the command or to any other server.",
+      },
+      {
+        question: "Why do I get a warning about an ignored option?",
+        answer:
+          "Some curl options, such as certain proxy or TLS settings, have no equivalent in the chosen library. The generated code still works for the rest of the request.",
+      },
+    ],
+  },
+  "text-stats": {
+    title: "Word Counter – Characters, Reading Time & Readability Score",
+    intro:
+      "Text Statistics counts words, characters with and without spaces, sentences, paragraphs, and lines as you type. It estimates reading time at 238 words per minute and speaking time at 150, and calculates the Flesch reading ease, Flesch–Kincaid grade level, Gunning fog index, and Coleman–Liau index. It shows how the text fits common limits such as tweets, SMS, and meta descriptions, and lists the most repeated words and two-word phrases so you can spot overused terms.",
+    steps: [
+      "Type or paste your text, or open a text file.",
+      "Read the counts and reading time at the top.",
+      "Check the readability scores and the length limits.",
+      "Use the word frequency list to find repeated words; hide common words to focus on keywords, and export the list as CSV.",
+    ],
+    faq: [
+      {
+        question: "How is reading time calculated?",
+        answer: "Word count divided by 238 words per minute, the average silent reading speed for adults reading English non-fiction. Speaking time uses 150 words per minute.",
+      },
+      {
+        question: "What is a good Flesch reading ease score?",
+        answer:
+          "60 to 70 is plain English that most adults read easily. Higher is easier. Scores under 30 are very difficult and typical of academic or legal writing.",
+      },
+      {
+        question: "Does it work for languages other than English?",
+        answer:
+          "Word, sentence, and character counts work for most languages, including those without spaces between words. Readability formulas are designed for English, so treat them as rough guides for other languages.",
+      },
+      { question: "Is my text uploaded anywhere?", answer: privacyAnswer },
+    ],
+  },
+  "password-strength": {
+    title: "Password Strength Checker – How Long to Crack My Password?",
+    intro:
+      "Password Strength estimates how many guesses an attacker needs to crack a password, then shows the time for online and offline attacks. Instead of only counting uppercase letters and symbols, it looks for the patterns cracking tools try first: the 10,000 most common passwords, dictionary words, letter swaps like @ for a, keyboard walks like qwerty, sequences, repeats, dates, and your own name or email. It also generates diceware passphrases from the EFF wordlist.",
+    steps: [
+      "Type a password. It is checked on this page and never sent anywhere.",
+      "Optionally add your name, email, or the site name; passwords containing them are easier to guess.",
+      "Review the score, crack times, and the parts an attacker would recognize.",
+      "Generate a passphrase if you need something strong that is easy to type and remember.",
+    ],
+    faq: [
+      {
+        question: "Is P@ssw0rd1! a strong password?",
+        answer:
+          "No. Swapping letters for look-alike symbols and adding a digit or ! at the end are the first rules cracking tools apply. The checker recognizes it as a common password with substitutions.",
+      },
+      {
+        question: "How long should a passphrase be?",
+        answer:
+          "Five random words from the 7,776-word EFF list give about 65 bits of entropy, enough for most accounts. Use six or more words for a password manager master password or disk encryption.",
+      },
+      {
+        question: "Why do the crack times differ so much?",
+        answer:
+          "Websites limit login attempts, so online attacks are slow. If a site's password database leaks, attackers can guess offline as fast as their hardware and the hash function allow, which can be billions of guesses per second for fast hashes like MD5.",
+      },
+      { question: "Is my password sent anywhere?", answer: privacyAnswer },
+    ],
+  },
+  "token-counter": {
+    title: "Token Counter – Count GPT Tokens and Estimate API Cost",
+    intro:
+      "Token Counter tokenizes text with the same encodings OpenAI models use: o200k_base for GPT-5, GPT-4.1, GPT-4o, o3, o4-mini, and gpt-oss, and cl100k_base for GPT-4 and GPT-3.5 Turbo. It shows the exact token count, highlights each token so you can see how text is split, compares the length against each model's context window, and estimates cost from the prices you enter. The tokenizer runs in your browser.",
+    steps: [
+      "Paste a prompt or open a file.",
+      "Pick the tokenizer for your model.",
+      "Check the token count and context window usage.",
+      "Enter input and output prices per million tokens to estimate the cost per request.",
+    ],
+    faq: [
+      {
+        question: "How many words is 1,000 tokens?",
+        answer: "In English, 1,000 tokens is about 750 words. Code, numbers, and other languages usually need more tokens per word.",
+      },
+      {
+        question: "Can I count tokens for Claude or Gemini?",
+        answer:
+          "Their tokenizers are different, so the count here is an estimate, usually within 10 to 20 percent. Use the provider's own token counting API when you need exact numbers.",
+      },
+      { question: "Is my text sent to OpenAI?", answer: privacyAnswer },
+    ],
+  },
+  spreadsheet: {
+    title: "XLSX Viewer & Editor Online – Open Excel Files in the Browser",
+    intro:
+      "Spreadsheet opens Excel workbooks (.xlsx) and CSV or TSV files without Excel or an account. Switch between sheets, edit cells and formulas in a formula bar, paste ranges from Excel or Google Sheets, search the sheet, and see the count, sum, average, minimum, and maximum of any selection. Save the workbook as .xlsx or export the current sheet as CSV or JSON. The file is processed in your browser.",
+    steps: [
+      "Open an .xlsx, .csv, or .tsv file, or start a new workbook.",
+      "Click a cell and type, press Enter or double-click to edit, and use the formula bar for long values and formulas.",
+      "Select a range with Shift and the arrow keys or by dragging to see its sum and average.",
+      "Download the result as XLSX, or the current sheet as CSV or JSON.",
+    ],
+    faq: [
+      {
+        question: "Are formulas calculated?",
+        answer:
+          "Existing formulas show their last saved result. New or edited formulas are stored in the file and calculated when it is opened in Excel, LibreOffice, or Google Sheets.",
+      },
+      {
+        question: "Can I open old .xls files?",
+        answer: "No. Save them as .xlsx in Excel or LibreOffice first. Password-protected workbooks are also not supported.",
+      },
+      {
+        question: "How do I convert Excel to JSON?",
+        answer: "Open the workbook, pick a sheet, and choose JSON. The first row becomes the keys, and each following row becomes an object.",
+      },
+      { question: "Is my spreadsheet uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "webusb-tester": {
+    title: "WebUSB Tester – USB Descriptor Viewer & Transfer Tool",
+    intro:
+      "WebUSB Tester connects to USB devices from the browser using the WebUSB API. It lists the device's vendor and product IDs, manufacturer, serial number, class, and interfaces with their endpoints. Claim an interface to send and receive bulk or interrupt transfers as hex, text, decimal, or Base64, or send standard, class, and vendor control transfers. It is handy for testing firmware on microcontrollers and custom USB gadgets without writing a host program.",
+    steps: [
+      "Open the page in Chrome, Edge, or another Chromium browser over HTTPS.",
+      "Click Add device and pick the device in the browser prompt. Enter a vendor ID to narrow the list.",
+      "Open the device, then claim an interface that has the endpoints you need.",
+      "Send data to an OUT endpoint, read from an IN endpoint once or continuously, or send a control transfer.",
+    ],
+    faq: [
+      {
+        question: "Why do I get Access denied when opening or claiming?",
+        answer:
+          "Another driver owns the device or interface. On Windows, install the WinUSB driver for it, for example with Zadig. On Linux, add a udev rule that gives your user access. Browsers also block classes such as HID, mass storage, audio, and video for WebUSB.",
+      },
+      {
+        question: "Can I use this with a keyboard, mouse, or USB drive?",
+        answer: "No. Those classes are protected and handled by the operating system. Use the WebHID tester for HID devices.",
+      },
+      {
+        question: "Which browsers support WebUSB?",
+        answer: "Chrome, Edge, Opera, and other Chromium browsers on desktop and Android. Firefox and Safari do not support it.",
+      },
+    ],
+  },
+  "webhid-tester": {
+    title: "WebHID Tester – View and Send HID Reports in the Browser",
+    intro:
+      "WebHID Tester connects to Human Interface Devices such as game controllers, macro pads, LED controllers, and custom firmware using the WebHID API. It shows each collection's usage page and the input, output, and feature report IDs with their sizes, logs input reports live as you press buttons or move controls, and sends output and feature reports in hex, text, decimal, or Base64.",
+    steps: [
+      "Open the page in desktop Chrome or Edge.",
+      "Choose a filter, click Add device, and pick the device.",
+      "Open it and use the controls on the device to see input reports.",
+      "Send an output or feature report, or read a feature report by its ID.",
+    ],
+    faq: [
+      {
+        question: "Why is my keyboard or mouse not listed?",
+        answer: "Browsers hide keyboards and mice from WebHID so websites cannot capture typing. Use the Input Tester to see key and mouse events instead.",
+      },
+      {
+        question: "Should the report ID be part of the data?",
+        answer: "No. Enter the report ID in its own field and only the payload bytes in the data box. Devices without numbered reports use report ID 0.",
+      },
+    ],
+  },
+  "webnfc-tester": {
+    title: "NFC Reader & Writer Online – Read and Write NFC Tags",
+    intro:
+      "The NFC tool reads and writes NFC tags using Web NFC in Chrome on Android. Scanning shows the tag's serial number and every NDEF record: URLs, text with its language, MIME data such as JSON, and smart posters, as readable text and as hex bytes. Writing puts a URL, text, Wi-Fi details, or JSON on a tag, for example to make a tag that opens a website when tapped.",
+    steps: [
+      "Open the page in Chrome on an Android phone with NFC turned on.",
+      "Tap Start scanning and allow NFC access.",
+      "Hold a tag against the back of the phone to read it.",
+      "To write, choose the content type, fill it in, tap Write to tag, and hold the tag against the phone.",
+    ],
+    faq: [
+      {
+        question: "Does this work on iPhone?",
+        answer: "No. Safari and other iOS browsers do not support Web NFC. It also does not work on desktop computers.",
+      },
+      {
+        question: "Why can a tag be detected but not read?",
+        answer: "The tag may be empty, not formatted for NDEF, password-protected, or a type the phone cannot read, such as some MIFARE Classic tags.",
+      },
+    ],
+  },
+  benchmark: {
+    title: "Browser Benchmark – Test CPU, GPU and Storage Speed Online",
+    intro:
+      "Benchmark measures this device from inside the browser. The CPU test runs integer, floating-point, memory, sort, and JSON workloads in Web Workers, first on one thread and then on all cores, and turns them into single-thread and multi-thread scores. The GPU test renders a demanding 1080p shader with WebGL 2 and runs a WebGPU compute shader when available. The storage test writes and reads 32 MB in the Origin Private File System and IndexedDB.",
+    steps: [
+      "Close other tabs and plug in a laptop to reduce noise.",
+      "Run the CPU test. It takes about 15 seconds.",
+      "Run the GPU and storage tests if you want those numbers too.",
+      "Compare with earlier runs in the history table.",
+    ],
+    faq: [
+      {
+        question: "Can I compare my score with other computers?",
+        answer: "Roughly. Scores are scaled so a 2023 mid-range laptop in Chrome is about 1000, but different browsers, power modes, and background load change results.",
+      },
+      {
+        question: "Why is the multi-thread score not the single score times the number of cores?",
+        answer: "Efficiency cores, hyper-threading, shared memory bandwidth, and thermal limits all reduce scaling. A ratio well below the core count is normal.",
+      },
+    ],
+  },
+  "reaction-time": {
+    title: "Reaction Time Test – How Fast Are Your Reflexes?",
+    intro:
+      "The reaction time test measures how quickly you respond to a signal. Wait for the box to turn green, or for a beep in sound mode, then click, tap, or press Space. After five rounds you get your average, median, best time, and spread, and your all-time best is saved in this browser. The signal appears after a random delay so it cannot be predicted.",
+    steps: [
+      "Choose Visual or Sound.",
+      "Click the box to start and wait without clicking.",
+      "Click as soon as the box turns green or you hear the beep.",
+      "Repeat for five rounds to see your results.",
+    ],
+    faq: [
+      {
+        question: "What is a good reaction time?",
+        answer: "Most adults score 200 to 300 ms for a visual signal. Under 200 ms is very fast. Sound reactions are usually 20 to 40 ms quicker.",
+      },
+      {
+        question: "Does my monitor or mouse affect the result?",
+        answer: "Yes. Display refresh, input lag, and wireless devices each add a few milliseconds, and Bluetooth headphones can add 100 ms or more in sound mode.",
+      },
+    ],
+  },
+  "text-to-speech": {
+    title: "Text to Speech Online – Read Text Aloud with Natural Voices",
+    intro:
+      "Text to Speech reads any text aloud using the voices available in your browser and operating system, often dozens of languages and accents. Choose a voice, set the speed, pitch, and volume, and follow along as each word is highlighted. Long texts are spoken sentence by sentence so playback does not stop halfway.",
+    steps: [
+      "Type or paste text, or open a .txt file.",
+      "Pick a language and a voice.",
+      "Adjust speed and pitch.",
+      "Press Read aloud. Pause, resume, or stop at any time.",
+    ],
+    faq: [
+      {
+        question: "Why are the voices different on each device?",
+        answer: "The tool uses voices installed by your operating system and browser. Windows, macOS, Android, and Chrome each provide their own set, and you can install more in your system's language settings.",
+      },
+      {
+        question: "Can I download the audio as MP3?",
+        answer: "No. Browsers do not let websites record their built-in voices. Use your operating system's speech feature to save audio files.",
+      },
+      {
+        question: "Is my text sent anywhere?",
+        answer: "Voices marked as local run on your device. Voices marked online may send the text to your browser vendor's speech service to generate audio.",
+      },
+    ],
+  },
+  "image-ocr": {
+    title: "Image to Text (OCR) – Extract Text from Screenshots and Photos",
+    intro:
+      "Image OCR reads the text in a picture and turns it into editable text. It runs Tesseract in your browser, supports 18 languages including Turkish, Arabic, Chinese, and Japanese, and lets you combine up to three when a document mixes languages. Small screenshots and dark-mode images are enhanced automatically. Word boxes colored by confidence show where recognition may be wrong.",
+    steps: [
+      "Drop an image, choose a file, or press Ctrl+V to paste a screenshot.",
+      "Select the language or languages in the image.",
+      "Wait for recognition. The first run downloads the language data.",
+      "Check the low-confidence words, edit the text if needed, and copy or download it.",
+    ],
+    faq: [
+      {
+        question: "How do I copy text from a screenshot?",
+        answer: "Take the screenshot, then press Ctrl+V (⌘V on Mac) on this page. The text is recognized automatically and can be copied with one click.",
+      },
+      {
+        question: "Can it read handwriting?",
+        answer: "Not reliably. Tesseract is designed for printed text. Clear, typed text at a good resolution gives the best results.",
+      },
+      { question: "Is my image uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "js-playground": {
+    title: "JavaScript Playground – Run JS Online with a Console",
+    intro:
+      "JS Playground runs JavaScript in your browser and shows the output in a console: console.log, console.table, errors with stack traces, timers, and the value of the last expression, like a REPL. Top-level await works, packages can be imported from esm.sh, and a preview pane lets you build small pages with DOM APIs. Code runs in a sandboxed frame with its own origin, so it cannot read this site's storage, and long-running code is stopped after ten seconds.",
+    steps: [
+      "Write code in the editor, or load an example.",
+      "Press Run or Ctrl/⌘ + Enter. Turn on Run as I type for instant feedback.",
+      "Read logs, tables, errors, and the final result in the console.",
+      "Import packages with import { x } from \"https://esm.sh/package\" and show the page preview for DOM experiments.",
+    ],
+    faq: [
+      {
+        question: "Can I use npm packages?",
+        answer: "Yes. Import them from esm.sh, jsDelivr, or unpkg with a full URL, for example import _ from \"https://esm.sh/lodash-es\".",
+      },
+      {
+        question: "Is it safe to run untrusted code here?",
+        answer:
+          "The code runs in an iframe sandbox with an opaque origin, so it cannot access this site's cookies, storage, or page. It can still make HTTPS requests from your browser and use your CPU, so only run code you understand.",
+      },
+      {
+        question: "Is TypeScript supported?",
+        answer: "Not yet. The playground runs plain JavaScript as supported by your browser.",
+      },
+    ],
+  },
 };
 
 export function getToolGuide(toolId: string | undefined): ToolGuide | undefined {

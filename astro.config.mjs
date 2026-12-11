@@ -155,6 +155,18 @@ export default defineConfig({
             rename: "pandoc.wasm",
           },
           {
+            // curlconverter's browser parser loads both grammars from the site
+            // root (see curlconverter/dist/src/shell/webParser.js).
+            src: "node_modules/curlconverter/dist/tree-sitter-bash.wasm",
+            dest: ".",
+            rename: { stripBase: true },
+          },
+          {
+            src: "node_modules/.pnpm/node_modules/web-tree-sitter/tree-sitter.wasm",
+            dest: ".",
+            rename: { stripBase: true },
+          },
+          {
             // QR reader used by the fountain-coded file transfer. Served
             // locally so the tool keeps working offline (the library would
             // otherwise fetch it from a CDN at runtime).

@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import WebNfcTesterTool from "../../components/tools/WebNfcTesterTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/tester/nfc");
+---
+
+<Layout title="NFC Reader and Writer - Web NFC" description={tool?.description} keywords={tool?.keywords} currentPath="/tester/nfc">
+  <h1 slot="navbar-title">NFC</h1>
+  <WebNfcTesterTool client:load />
+</Layout>

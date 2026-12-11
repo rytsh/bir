@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import WebUsbTesterTool from "../../components/tools/WebUsbTesterTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/tester/webusb");
+---
+
+<Layout title="WebUSB Tester - USB Descriptor Viewer and Transfer Tool" description={tool?.description} keywords={tool?.keywords} currentPath="/tester/webusb">
+  <h1 slot="navbar-title">WebUSB</h1>
+  <WebUsbTesterTool client:load />
+</Layout>

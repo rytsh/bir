@@ -3,6 +3,7 @@
   import { EditorView } from "@codemirror/view";
   import { createDarkModeObserver, getInitialDarkMode, createTheme, editorHeightExtension } from "../../lib/codemirror.js";
   import CryptoJS from "crypto-js";
+  import { createBLAKE3, createCRC32, createSHA3, createXXHash3, createXXHash64, type IHasher } from "hash-wasm";
 
   type InputMode = "text" | "file" | "url";
   type OutputFormat = "hex" | "base64";
@@ -31,13 +32,45 @@
     sha1: string;
     sha256: string;
     sha512: string;
+    sha3_256: string;
+    sha3_512: string;
+    blake3: string;
+    crc32: string;
+    xxh64: string;
+    xxh3: string;
   }
 
-  let hashResults = $state<HashResult>({
-    md5: "",
-    sha1: "",
-    sha256: "",
-    sha512: "",
+  const emptyResults = (): HashResult => ({ md5: "", sha1: "", sha256: "", sha512: "", sha3_256: "", sha3_512: "", blake3: "", crc32: "", xxh64: "", xxh3: "" });
+
+  let hashResults = $state<HashResult>(emptyResults());
+  let expected = $state("");
+
+  const wasmHashers: { key: keyof HashResult; create: () => Promise<IHasher> }[] = [
+    { key: "sha3_256", create: () => createSHA3(256) },
+    { key: "sha3_512", create: () => createSHA3(512) },
+    { key: "blake3", create: () => createBLAKE3() },
+    { key: "crc32", create: () => createCRC32() },
+    { key: "xxh64", create: () => createXXHash64() },
+    { key: "xxh3", create: () => createXXHash3() },
+  ];
+
+  const hexToBase64 = (hex: string): string => btoa(String.fromCharCode(...(hex.match(/.{2}/g) ?? []).map((byte) => parseInt(byte, 16))));
+
+  const wasmHashes = async (bytes: Uint8Array): Promise<Partial<HashResult>> => {
+    const results: Partial<HashResult> = {};
+    for (const { key, create } of wasmHashers) {
+      const hex = (await create()).init().update(bytes).digest("hex");
+      results[key] = outputFormat === "hex" ? hex : hexToBase64(hex);
+    }
+    return results;
+  };
+
+  const normalizeHash = (value: string): string => value.trim().replace(/^[a-z0-9-]+[:=]\s*/i, "").replace(/[\s:]/g, "").toLowerCase();
+  let match = $derived.by((): { key: keyof HashResult; label: string } | null | undefined => {
+    const target = normalizeHash(expected);
+    if (!target) return undefined;
+    const found = hashTypes.find(({ key }) => hashResults[key] && (outputFormat === "hex" ? hashResults[key].toLowerCase() === target : hashResults[key].replace(/=+$/, "").toLowerCase() === target.replace(/=+$/, "")));
+    return found ?? null;
   });
 
   const arrayBufferToWordArray = (
@@ -63,16 +96,16 @@
   };
 
   const getDataFromInput = async (): Promise<
-    string | CryptoJS.lib.WordArray
+    { data: string | CryptoJS.lib.WordArray; bytes: Uint8Array }
   > => {
     if (inputMode === "text") {
-      return textInput;
+      return { data: textInput, bytes: new TextEncoder().encode(textInput) };
     } else if (inputMode === "file") {
       if (!fileInput) {
         throw new Error("No file selected");
       }
       const buffer = await fileInput.arrayBuffer();
-      return arrayBufferToWordArray(buffer);
+      return { data: arrayBufferToWordArray(buffer), bytes: new Uint8Array(buffer) };
     } else if (inputMode === "url") {
       if (!urlInput.trim()) {
         throw new Error("No URL provided");
@@ -84,7 +117,7 @@
         );
       }
       const buffer = await response.arrayBuffer();
-      return arrayBufferToWordArray(buffer);
+      return { data: arrayBufferToWordArray(buffer), bytes: new Uint8Array(buffer) };
     }
 
     throw new Error("Invalid input mode");
@@ -93,16 +126,17 @@
   const handleHash = async () => {
     isProcessing = true;
     errorMessage = "";
-    hashResults = { md5: "", sha1: "", sha256: "", sha512: "" };
+    hashResults = emptyResults();
 
     try {
-      const data = await getDataFromInput();
+      const { data, bytes } = await getDataFromInput();
 
       if (hmacEnabled) {
         if (!hmacSecret) {
           throw new Error("HMAC secret is required");
         }
         hashResults = {
+          ...emptyResults(),
           md5: formatHash(CryptoJS.HmacMD5(data, hmacSecret)),
           sha1: formatHash(CryptoJS.HmacSHA1(data, hmacSecret)),
           sha256: formatHash(CryptoJS.HmacSHA256(data, hmacSecret)),
@@ -110,10 +144,12 @@
         };
       } else {
         hashResults = {
+          ...emptyResults(),
           md5: formatHash(CryptoJS.MD5(data)),
           sha1: formatHash(CryptoJS.SHA1(data)),
           sha256: formatHash(CryptoJS.SHA256(data)),
           sha512: formatHash(CryptoJS.SHA512(data)),
+          ...(await wasmHashes(bytes)),
         };
       }
     } catch (e) {
@@ -143,7 +179,8 @@
     textInput = "";
     fileInput = null;
     urlInput = "";
-    hashResults = { md5: "", sha1: "", sha256: "", sha512: "" };
+    hashResults = emptyResults();
+    expected = "";
     errorMessage = "";
   };
 
@@ -159,12 +196,19 @@
     return cleanup;
   });
 
-  const hashTypes: { key: keyof HashResult; label: string }[] = [
-    { key: "md5", label: "MD5" },
-    { key: "sha1", label: "SHA-1" },
-    { key: "sha256", label: "SHA-256" },
-    { key: "sha512", label: "SHA-512" },
+  const hashTypes: { key: keyof HashResult; label: string; hmac: boolean }[] = [
+    { key: "md5", label: "MD5", hmac: true },
+    { key: "sha1", label: "SHA-1", hmac: true },
+    { key: "sha256", label: "SHA-256", hmac: true },
+    { key: "sha512", label: "SHA-512", hmac: true },
+    { key: "sha3_256", label: "SHA3-256", hmac: false },
+    { key: "sha3_512", label: "SHA3-512", hmac: false },
+    { key: "blake3", label: "BLAKE3", hmac: false },
+    { key: "crc32", label: "CRC32", hmac: false },
+    { key: "xxh64", label: "xxHash64", hmac: false },
+    { key: "xxh3", label: "XXH3", hmac: false },
   ];
+  let visibleHashTypes = $derived(hmacEnabled ? hashTypes.filter((type) => type.hmac) : hashTypes);
 
   // Auto-hash with debouncing
   let debounceTimer: ReturnType<typeof setTimeout>;
@@ -191,7 +235,7 @@
     if (inputMode === "text" && currentText !== lastTextInput) {
       lastTextInput = currentText;
       if (currentText === "") {
-        hashResults = { md5: "", sha1: "", sha256: "", sha512: "" };
+        hashResults = emptyResults();
         errorMessage = "";
       } else if (!hmacEnabled || hmacSecret) {
         triggerAutoHash();
@@ -250,8 +294,9 @@
 <div class="h-full flex flex-col">
   <header class="mb-4">
     <p class="text-sm text-(--color-text-muted)">
-      Generate MD5, SHA-1, SHA-256, and SHA-512 hashes from text, files, or
-      URLs. Supports HMAC mode.
+      Generate MD5, SHA-1, SHA-2, SHA-3, BLAKE3, CRC32, and xxHash checksums
+      from text, files, or URLs, and verify a file against an expected hash.
+      HMAC mode supports MD5 and SHA-1/2.
     </p>
   </header>
 
@@ -408,6 +453,26 @@
     </div>
   {/if}
 
+  <!-- Verify -->
+  <div class="mb-4 flex flex-col gap-2">
+    <label for="expected-hash" class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium">
+      Verify against expected hash
+    </label>
+    <input
+      id="expected-hash"
+      type="text"
+      bind:value={expected}
+      placeholder="Paste a checksum from a download page, e.g. sha256:3a7bd3e2…"
+      spellcheck="false"
+      class="w-full px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm font-mono focus:outline-none focus:border-(--color-accent)"
+    />
+    {#if match}
+      <p class="text-sm text-(--color-diff-added-text)">✓ Matches the {match.label} hash.</p>
+    {:else if match === null && hashResults.sha256}
+      <p class="text-sm text-(--color-error-text)">✗ Does not match any computed hash. The file may be different or corrupted.</p>
+    {/if}
+  </div>
+
   <!-- Hash Results -->
   <div class="flex flex-col gap-2">
     <span
@@ -416,9 +481,9 @@
       Hash Results
     </span>
     <div class="grid gap-2">
-      {#each hashTypes as { key, label }}
+      {#each visibleHashTypes as { key, label }}
         <div
-          class="flex items-center gap-2 p-2 border border-(--color-border) bg-(--color-bg-alt)"
+          class="flex items-center gap-2 p-2 border bg-(--color-bg-alt) {match?.key === key ? 'border-(--color-diff-added-text)' : 'border-(--color-border)'}"
         >
           <span class="w-20 text-xs font-medium text-(--color-text-light)"
             >{label}</span

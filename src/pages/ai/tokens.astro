@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import TokenCounterTool from "../../components/tools/TokenCounterTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/ai/tokens");
+---
+
+<Layout title="Token Counter for GPT Models" description={tool?.description} keywords={tool?.keywords} currentPath="/ai/tokens">
+  <h1 slot="navbar-title">Token Counter</h1>
+  <TokenCounterTool client:load />
+</Layout>

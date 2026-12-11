@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import TextToSpeechTool from "../../components/tools/TextToSpeechTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/ai/text-to-speech");
+---
+
+<Layout title="Text to Speech - Read Text Aloud" description={tool?.description} keywords={tool?.keywords} currentPath="/ai/text-to-speech">
+  <h1 slot="navbar-title">Text to Speech</h1>
+  <TextToSpeechTool client:load />
+</Layout>

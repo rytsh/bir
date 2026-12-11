@@ -27,6 +27,15 @@ jobs:
           cache: true
           require-lockfile: true
 
+      - name: Unit tests
+        run: |
+          pnpm test:ssh-keys
+          pnpm test:text-stats
+          pnpm test:password-strength
+          pnpm test:spreadsheet
+          pnpm test:js-playground
+          pnpm test:testers
+
       - name: Build
         run: pnpm build
         env:
