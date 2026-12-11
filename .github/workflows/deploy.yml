@@ -35,6 +35,7 @@ jobs:
           pnpm test:spreadsheet
           pnpm test:js-playground
           pnpm test:testers
+          pnpm test:model-formats
 
       - name: Build
         run: pnpm build

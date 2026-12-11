@@ -30,6 +30,7 @@
     "test:spreadsheet": "node --experimental-strip-types --test scripts/spreadsheet.test.mjs",
     "test:js-playground": "node --experimental-strip-types --test scripts/js-playground.test.mjs",
     "test:testers": "node --experimental-strip-types --test scripts/testers.test.mjs",
+    "test:model-formats": "node --experimental-strip-types --test scripts/model-formats.test.mjs",
     "check:seo": "node scripts/check-seo.mjs"
   },
   "dependencies": {
@@ -105,6 +106,7 @@
     "mqtt": "^5.16.0",
     "nanoid": "^6.0.1",
     "node-forge": "^1.4.0",
+    "occt-import-js": "^0.0.23",
     "openpgp": "^6.3.2",
     "pandoc-wasm": "^1.1.0",
     "papaparse": "^5.7.0",
@@ -123,6 +125,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "rhino3dm": "8.32.1",
     "semver": "^7.8.5",
     "simple-icons": "^16.33.0",
     "smol-toml": "^1.9.0",
@@ -135,9 +138,11 @@
     "svgo": "^4.1.0",
     "tailwindcss": "^4.3.3",
     "tesseract.js": "^7.0.0",
+    "three": "^0.187.0",
     "turndown": "^7.2.4",
     "ulid": "^3.0.2",
     "uuid": "^14.0.2",
+    "web-ifc": "^0.0.81",
     "yaml": "^2.9.1",
     "zxing-wasm": "^3.1.4"
   },
@@ -152,6 +157,7 @@
     "@types/semver": "^7.8.0",
     "@types/sortablejs": "^1.15.9",
     "@types/sql.js": "^1.4.11",
+    "@types/three": "^0.187.0",
     "@types/turndown": "^5.0.6",
     "@vite-pwa/assets-generator": "^1.0.4",
     "@vitejs/plugin-basic-ssl": "^2.3.0",

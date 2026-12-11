@@ -65,7 +65,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,ico,png,svg,woff2,wasm,jpg}"],
-        globIgnores: ["**/pandoc.wasm", "**/ffmpeg-core.wasm"],
+        globIgnores: ["**/pandoc.wasm", "**/ffmpeg-core.wasm", "**/wasm/3d/**"],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024, // 30 MiB
         navigateFallback: null,
         cleanupOutdatedCaches: true,
@@ -164,6 +164,32 @@ export default defineConfig({
           {
             src: "node_modules/.pnpm/node_modules/web-tree-sitter/tree-sitter.wasm",
             dest: ".",
+            rename: { stripBase: true },
+          },
+          {
+            // 3D viewer: decoders loaded on demand only for the formats that need them.
+            src: "node_modules/three/examples/jsm/libs/draco/{draco_decoder.js,draco_decoder.wasm,draco_wasm_wrapper.js}",
+            dest: "wasm/3d/draco",
+            rename: { stripBase: true },
+          },
+          {
+            src: "node_modules/three/examples/jsm/libs/basis/{basis_transcoder.js,basis_transcoder.wasm}",
+            dest: "wasm/3d/basis",
+            rename: { stripBase: true },
+          },
+          {
+            src: "node_modules/rhino3dm/{rhino3dm.js,rhino3dm.wasm}",
+            dest: "wasm/3d/rhino3dm",
+            rename: { stripBase: true },
+          },
+          {
+            src: "node_modules/occt-import-js/dist/{occt-import-js.js,occt-import-js.wasm,license.occt.txt,license.occt-import-js.txt}",
+            dest: "wasm/3d/occt",
+            rename: { stripBase: true },
+          },
+          {
+            src: "node_modules/web-ifc/web-ifc.wasm",
+            dest: "wasm/3d/web-ifc",
             rename: { stripBase: true },
           },
           {

@@ -749,6 +749,39 @@ export const toolGuides: Record<string, ToolGuide> = {
       { question: "Is my image uploaded?", answer: privacyAnswer },
     ],
   },
+  "model-viewer": {
+    title: "Online 3D Viewer – Open glTF, FBX, OBJ, STL, STEP, IFC and More",
+    intro:
+      "3D Viewer opens 3D models directly in your browser without installing software or uploading files. It supports game and animation formats (glTF/GLB, FBX, Collada, USDZ, 3DS, LightWave), 3D printing formats (STL, 3MF, AMF, OBJ, PLY), CAD formats (STEP, IGES, BREP, Rhino 3DM), BIM models (IFC), point clouds and Gaussian splats, molecules (PDB), G-code tool paths, and BVH motion capture. Orbit and zoom, switch between shaded, clay, wireframe, and normal views, see triangle counts and dimensions, show or hide parts in the scene tree, play animations, and export the model to GLB, STL, OBJ, or PLY.",
+    steps: [
+      "Drop the model file onto the page. For OBJ, glTF, FBX, and similar formats, drop the textures and .mtl or .bin files together with it.",
+      "Drag to orbit, right-drag or Shift-drag to pan, and scroll to zoom. Use Front, Side, Top, and 3D for standard views.",
+      "Check the stats, dimensions, and scene tree, and switch to Z up if a CAD model appears lying down.",
+      "Save a screenshot or export the model to another format.",
+    ],
+    faq: [
+      {
+        question: "Why does my OBJ or glTF model have no textures?",
+        answer:
+          "The model refers to separate image and material files. Select or drop all of them together with the model file. The viewer lists any referenced files that are missing.",
+      },
+      {
+        question: "How do I convert STEP to STL?",
+        answer:
+          "Open the STEP file, wait for it to be triangulated, then choose STL under Export. STL contains triangles only; point clouds, curves, textures, and animations are not included.",
+      },
+      {
+        question: "Are large CAD and BIM files supported?",
+        answer:
+          "Yes, within your device's memory. STEP, IGES, and BREP use OpenCascade (a 7 MB download on first use), Rhino files use rhino3dm, and IFC uses web-ifc. Everything runs locally in WebAssembly.",
+      },
+      {
+        question: "Can I open a Blender .blend file?",
+        answer: "Export the scene as GLB in Blender first. The viewer does not read Blender project files directly.",
+      },
+      { question: "Are my models uploaded?", answer: privacyAnswer },
+    ],
+  },
   "js-playground": {
     title: "JavaScript Playground – Run JS Online with a Console",
     intro:

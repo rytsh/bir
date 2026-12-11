@@ -1115,6 +1115,15 @@ const rawCategories: Category[] = [
         keywords: "svg viewer, svg editor, svg optimizer, svgo, svg to png, svg to jpg, svg to react native, react native svg, svg data uri, svg base64, svg prettify, svg minify, svg compress, svg rotate, svg flip, svg resize, svgviewer, svg preview, vector graphics",
       },
       {
+        id: "model-viewer",
+        name: "3D Viewer",
+        description: "View 3D models in the browser: glTF/GLB, FBX, OBJ with MTL and textures, STL, PLY, 3MF, AMF, Collada, USDZ, 3DS, LightWave, VRML, KMZ, STEP, IGES, BREP, Rhino 3DM, IFC, VOX, LDraw, point clouds (PCD, XYZ), Gaussian splats, PDB molecules, G-code, and BVH motion. Inspect stats and the scene tree, play animations, and export to GLB, STL, OBJ, or PLY",
+        icon: "🧊",
+        path: "/graphics/3d-viewer",
+        keywords: "3d viewer, 3d model viewer, online 3d viewer, gltf viewer, glb viewer, fbx viewer, obj viewer, stl viewer, ply viewer, 3mf viewer, usdz viewer, step viewer, stp viewer, iges viewer, 3dm viewer, rhino viewer, ifc viewer, bim viewer, collada viewer, dae viewer, point cloud viewer, gaussian splat viewer, gcode viewer, 3d file converter, stl to obj, fbx to glb, step to stl, three.js",
+        wasm: true,
+      },
+      {
         id: "image-diff",
         name: "Image Diff",
         description: "Compare multiple images with A/B selection, a draggable reveal slider with a hideable divider, opacity overlay, pixel difference heatmap, pair, multi-image grid and single-row views, preview sizing, zoom, PNG diff export, and keyboard shortcuts, without application-imposed upload size or image count limits",
