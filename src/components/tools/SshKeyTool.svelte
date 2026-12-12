@@ -18,6 +18,9 @@
 
   type Mode = "generate" | "inspect";
 
+  // Chromium appends the extension of the MIME type (.txt for text/plain) when a download name has none, so key files without an extension are saved as octet-stream.
+  const KEY_FILE_TYPE = "application/octet-stream";
+
   let mode = $state<Mode>("generate");
   let algorithm = $state<SshKeyAlgorithm>("ed25519");
   let comment = $state<string>("");
@@ -142,7 +145,7 @@
           <span class="wb-small wb-muted">{name}</span>
           <span class="wb-spacer"></span>
           <button onclick={() => copy(generated!.privateKey, "private")}>{#if copied === "private"}<Check size={14} /> Copied{:else}<Copy size={14} /> Copy{/if}</button>
-          <button class="primary" onclick={() => downloadBlob(generated!.privateKey, name, "text/plain")}><Download size={14} /> Download</button>
+          <button class="primary" onclick={() => downloadBlob(generated!.privateKey, name, KEY_FILE_TYPE)}><Download size={14} /> Download</button>
         </div>
         <pre class="wb-padded key-text private">{generated.privateKey}</pre>
         <p class="wb-note wb-small note">
@@ -174,7 +177,7 @@
           <span class="wb-spacer"></span>
           <button onclick={() => copy(item.details.publicKey, `pub${index}`)}>{#if copied === `pub${index}`}<Check size={14} /> Copied{:else}<Copy size={14} /> Copy public key{/if}</button>
           {#if item.hasPrivate}
-            <button onclick={() => downloadBlob(encodeOpenSshPrivateKey(item.key), name, "text/plain")}><Download size={14} /> OpenSSH private key</button>
+            <button onclick={() => downloadBlob(encodeOpenSshPrivateKey(item.key), name, KEY_FILE_TYPE)}><Download size={14} /> OpenSSH private key</button>
           {/if}
         </div>
         <dl class="wb-padded wb-detail-grid details">
