@@ -463,13 +463,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Roll dice of various sizes with customizable quantities. Click on dice to
-      configure colors.
-    </p>
-  </header>
-
   <!-- Presets -->
   <div class="mb-4">
     <label

@@ -327,12 +327,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header class="flex-none">
-    <p class="text-(--color-text-muted) text-sm">
-      Measure your typing speed and accuracy, or learn proper 10-finger touch typing with guided lessons.
-    </p>
-  </header>
-
   <!-- Tab bar -->
   <div class="flex-none flex gap-0 border-b border-(--color-border)">
     <button

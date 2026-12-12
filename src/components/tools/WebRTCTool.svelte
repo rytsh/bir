@@ -1099,12 +1099,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Peer-to-peer communication using WebRTC. Share the link to connect with another device for chat, video calls, and file transfer.
-    </p>
-  </header>
-
   <!-- Connection Status -->
   <div class="mb-4 p-3 bg-(--color-bg-alt) border border-(--color-border) flex items-center gap-3">
     <div class="w-3 h-3 {connectionState === 'connected'

@@ -193,7 +193,7 @@
 </script>
 
 <svelte:window onkeydown={shortcut} />
-<ToolWorkbench description="Record a screen, window, or browser tab, then download the original or export a short GIF / lighter MP4 clip. Everything stays on your device.">
+<ToolWorkbench>
   {#if supported === false}<p class="wb-error" role="alert">Screen recording needs HTTPS and a desktop browser with screen sharing (latest Chrome, Edge, or Firefox). Most mobile browsers cannot record the screen.</p>{/if}
 
   <section class="wb-panel capture" class:live={active}>

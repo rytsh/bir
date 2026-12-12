@@ -86,7 +86,7 @@
   }
 </script>
 
-<ToolWorkbench description="Generate Ed25519, ECDSA, or RSA SSH keys in the OpenSSH format, or inspect an existing public or private key to see its type, size, and SHA256 and MD5 fingerprints. Keys are created with your browser's Web Crypto and never leave this page.">
+<ToolWorkbench>
   <div class="wb-toolbar" role="group" aria-label="Mode">
     <button aria-pressed={mode === "generate"} onclick={() => { mode = "generate"; error = ""; }}><KeyRound size={15} /> Generate</button>
     <button aria-pressed={mode === "inspect"} onclick={() => { mode = "inspect"; error = ""; }}><ScanSearch size={15} /> Inspect &amp; convert</button>

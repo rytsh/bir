@@ -593,12 +593,6 @@ think this stuff is worth it, you can buy me a beer in return.
 </script>
 
 <div class="flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate a LICENSE file for your GitHub project. Fill in the copyright info, pick a license, then copy or download the file.
-    </p>
-  </header>
-
   <div class="mb-4 flex flex-col gap-4">
     <!-- License picker -->
     <div>

@@ -135,12 +135,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Test multi-touch support on your device. Touch the area below with multiple fingers to see how many simultaneous touch points are detected.
-    </p>
-  </header>
-
   <!-- Stats and Controls -->
   <div class="flex flex-wrap items-center gap-4 mb-4">
     <div class="flex items-center gap-6">

@@ -661,12 +661,6 @@
 </script>
 
 <div class="flex flex-col h-full">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      View images, play videos and audio with speed control, subtitles, and more.
-    </p>
-  </header>
-
   {#if error}
     <div class="mb-4 p-3 border border-red-500/50 bg-red-500/10 text-sm text-red-500">
       {error}

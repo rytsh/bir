@@ -49,7 +49,7 @@
   }
 </script>
 
-<ToolWorkbench description="Check how long a password would take to crack. The estimate looks for common passwords, dictionary words, keyboard patterns, sequences, repeats, and dates the way real cracking tools do, instead of only counting character types. Your password is checked in this page and never sent anywhere.">
+<ToolWorkbench>
   <section class="wb-panel">
     <div class="wb-panel-heading">Check a password</div>
     <div class="wb-padded check">

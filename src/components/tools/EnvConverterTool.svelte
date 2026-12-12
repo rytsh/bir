@@ -290,10 +290,6 @@ GREETING='Hello $USER'
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="sr-only">
-    <p>Convert .env files to JSON, YAML, TOML, docker-compose, Kubernetes ConfigMap/Secret, GitHub Actions, and shell exports — or flatten nested JSON/YAML/TOML into .env.</p>
-  </header>
-
   <div class="mb-4 py-1 px-2 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex flex-wrap items-center gap-3">
       <div class="p-1 bg-(--color-border) inline-flex gap-1">

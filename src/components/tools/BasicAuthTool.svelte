@@ -106,12 +106,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Encode username and password to HTTP Basic Authentication header format, or decode existing Basic Auth strings.
-    </p>
-  </header>
-
   <!-- Mode Toggle -->
   <div class="mb-4 flex items-center gap-4">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">

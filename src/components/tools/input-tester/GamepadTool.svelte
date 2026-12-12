@@ -193,13 +193,6 @@ if (gamepad) {
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Connect a gamepad and press buttons or move sticks to see real-time input.
-      Useful for testing gamepad support in web applications.
-    </p>
-  </header>
-
   {#if gamepads.length === 0}
     <div
       class="flex-1 flex items-center justify-center border-2 border-dashed border-(--color-border) bg-(--color-bg-alt)"

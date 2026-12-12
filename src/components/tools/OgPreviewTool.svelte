@@ -186,12 +186,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header class="flex-none">
-    <p class="text-(--color-text-muted) text-sm">
-      Preview how your page will look when shared on social media. Fetch meta tags from any URL or fill them in manually.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col lg:flex-row gap-4 min-h-0 overflow-auto">
     <!-- Input fields -->
     <div class="lg:w-80 flex-none flex flex-col gap-3">

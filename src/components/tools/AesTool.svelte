@@ -567,14 +567,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Encrypt and decrypt text using AES-256 with CBC, CTR, or GCM modes.
-      Supports PBKDF2 key derivation, OpenSSL/CryptoJS-compatible password mode (EVP_BytesToKey), and raw key/IV input.
-      All operations run entirely in your browser.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="mb-4 flex border-b border-(--color-border) overflow-x-auto">
     {#each tabs as tab}

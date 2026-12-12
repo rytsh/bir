@@ -706,12 +706,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Parse and explain cron expressions, or build them visually with the builder.
-    </p>
-  </header>
-
   <!-- WASM Loading/Error -->
   {#if wasmError}
     <div class="mb-4 p-3 bg-(--color-error-bg) border border-(--color-error-border) text-(--color-error-text) text-sm">

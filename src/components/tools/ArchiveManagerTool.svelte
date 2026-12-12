@@ -168,7 +168,7 @@
 </script>
 
 <svelte:window onkeydown={shortcut} />
-<ToolWorkbench description="Open, inspect, and create archives locally. Nothing leaves this tab.">
+<ToolWorkbench>
   <FileDropZone accept=".zip,.tar,.gz,.tgz,.rar,.7z" compact={entries.length > 0} title={entries.length ? "Open a different archive" : "Drop an archive to open it"} hint={entries.length ? "Replaces the current workspace after confirmation." : "Or start empty: add files below and export them as a new archive."} disabled={busy} onfiles={open} />
 
   {#if !entries.length}

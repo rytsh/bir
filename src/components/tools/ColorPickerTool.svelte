@@ -787,12 +787,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Pick colors, convert between formats, and explore trending color palettes.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="flex border-b border-(--color-border) mb-4">
     <button

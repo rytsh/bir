@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { emojiCategories, emojiCount, emojiUnicodeVersion, filterEmojiCategories } from "../../lib/emoji.ts";
+  import { emojiCategories, filterEmojiCategories } from "../../lib/emoji.ts";
 
   let searchQuery = $state("");
   let copiedEmoji = $state<string | null>(null);
@@ -17,15 +17,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Browse and copy emojis. Click any emoji to copy it to clipboard. ({emojiCount} emojis · Unicode {emojiUnicodeVersion})
-    </p>
-    <p class="text-xs text-(--color-text-muted) mt-1">
-      Search in English or Turkish. Newer emojis may require an updated operating system or emoji font.
-    </p>
-  </header>
-
   <!-- Search and Filter -->
   <div class="flex flex-col sm:flex-row gap-3 mb-4">
     <div class="flex-1">

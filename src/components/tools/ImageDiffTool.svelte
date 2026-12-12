@@ -111,7 +111,7 @@
 </script>
 
 <svelte:window onkeydown={shortcut} />
-<ToolWorkbench description="Compare a whole set of images. Choose an A/B pair, drag the divider to reveal changes, blend layers, inspect pixel differences, or view all images in a grid or a single row.">
+<ToolWorkbench>
   <FileDropZone accept="image/*" multiple compact={images.length > 0} title={images.length ? "Add more images to this comparison" : "Drop two or more images to compare"} hint="No upload size or image count limits · local processing. Large images may use significant memory. Animated images are compared as stills." disabled={busy} onfiles={add} />
   {#if error}<p class="wb-error" role="alert">{error}</p>{/if}
   {#if busy}<p class="wb-small wb-muted" role="status">Decoding images…</p>{/if}

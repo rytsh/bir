@@ -309,7 +309,6 @@
 
 <div class="world-clock" aria-busy={!ready}>
   <div class="board-toolbar">
-    <p class="board-description">Your cities. One glance.</p>
     <div class="toolbar-actions">
       <button type="button" class="primary" onclick={() => openEditor()} aria-expanded={editorOpen && !editingId} aria-controls="clock-editor" disabled={!ready}><Plus size={17} /> Add city</button>
       <button type="button" class:active={editing} aria-pressed={editing} onclick={() => { editing = !editing; if (!editing) closeEditor(); }} disabled={!ready || !settings.clocks.length}>{#if editing}<Check size={16} /> Done{:else}<Pencil size={15} /> Edit clocks{/if}</button>
@@ -413,8 +412,7 @@
   .world-clock input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--color-accent); flex-shrink: 0; }
   .world-clock p { margin: 0; }
   .board-toolbar, .toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
-  .board-toolbar { justify-content: space-between; gap: 1rem; padding-bottom: .25rem; }
-  .board-description { font-size: .875rem; color: var(--color-text-muted); }
+  .board-toolbar { justify-content: flex-end; padding-bottom: .25rem; }
   .small { font-size: .75rem; line-height: 1.65; }
   .muted { color: var(--color-text-muted); }
   .appearance-panel, .city-editor { border: 1px solid var(--color-border); background: var(--color-bg-alt); padding: 1rem; }

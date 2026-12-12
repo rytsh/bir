@@ -611,12 +611,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Explore and test OAuth 2.0 flows. Build authorization URLs, generate PKCE challenges, and test real flows against your auth server — all in the browser.
-    </p>
-  </header>
-
   <!-- Flow Tabs -->
   <div class="mb-4 flex border-b border-(--color-border) overflow-x-auto">
     {#each flows as flow}

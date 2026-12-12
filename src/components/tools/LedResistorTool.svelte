@@ -89,12 +89,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-4xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Calculate the current-limiting resistor for one or more LEDs. Picks the next higher standard E-series value so the LED is never overdriven, and recommends a resistor power rating with a 2× safety margin.
-    </p>
-  </header>
-
   <h2 class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-2">LED Type</h2>
   <div class="flex flex-wrap gap-2 mb-4">
     {#each LED_PRESETS as preset (preset.name)}

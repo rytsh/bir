@@ -102,12 +102,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-5xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Calculate resistive voltage divider output, solve for a missing resistor, or find the best standard E-series resistor pairs for a target voltage. Includes optional load resistance and power dissipation.
-    </p>
-  </header>
-
   <div class="mb-4 p-1 bg-(--color-border) inline-flex gap-1 self-start">
     {#each MODES as item (item.id)}
       <button

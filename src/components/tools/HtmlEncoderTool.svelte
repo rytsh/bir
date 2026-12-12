@@ -168,12 +168,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Encode special characters to HTML entities or decode HTML entities back to text.
-    </p>
-  </header>
-
   <!-- Mode Toggle -->
   <div class="mb-4 flex flex-wrap items-center gap-4">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">

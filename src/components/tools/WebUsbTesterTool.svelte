@@ -224,7 +224,7 @@
   }
 </script>
 
-<ToolWorkbench description="Connect to USB devices with WebUSB to read their descriptors, claim interfaces, and send or receive bulk, interrupt, and control transfers as hex, text, or bytes. Useful for debugging firmware on microcontrollers, programmers, and custom USB gadgets. Chrome, Edge, and other Chromium browsers on desktop and Android.">
+<ToolWorkbench>
   {#if supported === false || !secure}
     <p class="wb-error">
       {#if !secure}WebUSB needs a secure context. Open this page over HTTPS.{:else}WebUSB is not available in this browser. Use Chrome, Edge, Opera, or another Chromium-based browser on desktop or Android. Firefox and Safari do not support it.{/if}

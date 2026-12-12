@@ -623,12 +623,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="sr-only">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert between JSON, YAML, TOML, TOON, XML, INI, CSV, and Properties formats with customizable indentation and key sorting.
-    </p>
-  </header>
-
   <!-- Configuration -->
   <div
     class="mb-4 py-1 px-2 bg-(--color-bg-alt) border border-(--color-border)"

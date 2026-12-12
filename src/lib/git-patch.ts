@@ -30,7 +30,6 @@ export function parsePatch(text: string): PatchFile[] {
     files.push(file); hunk = null; return file;
   };
   const lines: string[] = text.replace(/\r\n/g, "\n").split("\n");
-  if (lines.length > 100_000) throw new Error("Patch is limited to 100,000 lines. Split it into smaller files.");
   for (let index: number = 0; index < lines.length; index++) {
     const line: string = lines[index];
     if (line.startsWith("diff --cc ") || line.startsWith("diff --combined ") || line.startsWith("@@@")) throw new Error("Combined merge diffs are not supported. Export a unified patch with git diff <parent> instead.");

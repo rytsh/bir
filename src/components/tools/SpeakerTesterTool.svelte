@@ -219,12 +219,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header class="flex-none">
-    <p class="text-(--color-text-muted) text-sm">
-      Test your speakers and headphones with tone generation, frequency sweep, and noise playback. Use channel isolation to verify left and right speakers independently.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col gap-5 overflow-auto min-h-0">
     <!-- Tone Generator -->
     <section class="flex flex-col gap-3 p-4 bg-(--color-bg-alt) border border-(--color-border)">

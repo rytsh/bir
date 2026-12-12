@@ -1018,15 +1018,6 @@
 </script>
 
 <div class="h-full min-h-0 flex flex-col gap-4">
-  <header>
-    <p class="text-sm text-(--color-text-muted)">
-      Add images as layers, annotate with text or pen/highlighter strokes, mask private areas with blur or crystal glass patches, then download or copy.
-    </p>
-    <p class="mt-1 text-xs text-(--color-text-muted)">
-      Shortcuts: drag to move, corner/edge handles to resize (hold Shift to keep ratio), arrow keys to nudge, Esc to deselect, Delete to remove, Ctrl/Cmd+Z to undo.
-    </p>
-  </header>
-
   {#if errorMessage}
     <div class="mb-4 p-3 border border-red-500 bg-red-500/10 text-red-500 text-sm">
       {errorMessage}

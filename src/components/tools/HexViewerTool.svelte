@@ -754,16 +754,6 @@
 </script>
 
 <div class="h-full flex flex-col overflow-hidden">
-  <header class="mb-4 shrink-0">
-    <p class="text-sm text-(--color-text-muted)">
-      {#if compareMode}
-        Compare two files byte-by-byte. Differences are highlighted.
-      {:else}
-        View hex dump of text, files, or Base64 data. Hover to highlight bytes.
-      {/if}
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-4 flex flex-col gap-4 shrink-0">
     <div class="flex flex-wrap gap-4 items-end">

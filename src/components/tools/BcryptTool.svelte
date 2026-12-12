@@ -130,12 +130,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate and validate bcrypt or Apache MD5 password hashes.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="mb-4 flex border-b border-(--color-border)">
     <button

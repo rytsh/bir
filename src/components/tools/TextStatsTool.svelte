@@ -71,7 +71,7 @@ A good tool explains what it does, keeps your data on your device, and gets out 
   }
 </script>
 
-<ToolWorkbench description="Count words, characters, sentences, and paragraphs, estimate reading and speaking time, check readability scores, and find your most repeated words and phrases. Text is analyzed in your browser and never uploaded.">
+<ToolWorkbench>
   <section class="wb-panel">
     <div class="wb-panel-heading">
       <span>Text</span>

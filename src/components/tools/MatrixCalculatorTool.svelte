@@ -480,12 +480,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Matrix calculator with addition, multiplication, inverse, determinant, RREF, LU/QR, eigenvalues, and linear-system solver. Cell input accepts expressions like <code class="px-1 bg-(--color-bg-alt)">1/3</code> or <code class="px-1 bg-(--color-bg-alt)">sqrt(2)</code>.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col gap-3 overflow-auto">
     <!-- Operation chooser -->
     <div class="bg-(--color-bg-alt) border border-(--color-border) p-3 flex flex-wrap gap-3 items-start">

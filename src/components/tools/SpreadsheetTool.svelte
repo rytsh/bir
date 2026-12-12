@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Download, FilePlus2, Plus, Search, Trash2 } from "@lucide/svelte";
+  import { tick } from "svelte";
+  import { ChevronDown, Download, FilePlus2, FolderOpen, Pencil, Plus, Search, Table2, Trash2 } from "@lucide/svelte";
   import type ExcelJSType from "exceljs";
   import Papa from "papaparse";
   import FileDropZone from "../ui/FileDropZone.svelte";
@@ -16,6 +17,9 @@
   const MIN_ROWS = 50;
   const MIN_COLUMNS = 12;
   const MAX_FILE = 50 * 1024 * 1024;
+  const MAX_ROWS = 1_048_576;
+  const MAX_COLUMNS = 16_384;
+  const FILE_TYPES = ".xlsx,.xlsm,.xls,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
 
   let ExcelJS: typeof ExcelJSType | null = null;
   let workbook = $state.raw<Workbook | null>(null);
@@ -27,6 +31,10 @@
   let error = $state<string>("");
   let status = $state<string>("");
   let dirty = $state<boolean>(false);
+  let picker = $state<HTMLInputElement>();
+  let exportMenu = $state<HTMLDetailsElement>();
+  let saving = $state(false);
+  let dragging = $state(false);
 
   let anchor = $state<{ row: number; column: number }>({ row: 1, column: 1 });
   let focus = $state<{ row: number; column: number }>({ row: 1, column: 1 });
@@ -43,17 +51,21 @@
   let viewWidth = $state<number>(900);
   let editor = $state<HTMLInputElement>();
 
+  const sheetTabs = $derived.by(() => {
+    void version;
+    return workbook?.worksheets.map(({ id, name }) => ({ id, name })) ?? [];
+  });
   const sheet = $derived.by((): Worksheet | null => {
     void version;
     return workbook?.worksheets[sheetIndex] ?? null;
   });
   const rowCount = $derived.by(() => {
     void version;
-    return Math.max(MIN_ROWS, (sheet?.rowCount ?? 0) + 20);
+    return Math.min(MAX_ROWS, Math.max(MIN_ROWS, (sheet?.rowCount ?? 0) + 20, focus.row + 1));
   });
   const columnCount = $derived.by(() => {
     void version;
-    return Math.max(MIN_COLUMNS, (sheet?.columnCount ?? 0) + 5);
+    return Math.min(MAX_COLUMNS, Math.max(MIN_COLUMNS, (sheet?.columnCount ?? 0) + 5, focus.column + 1));
   });
   const firstRow = $derived(Math.max(1, Math.floor(scrollTop / ROW_HEIGHT) - 4));
   const lastRow = $derived(Math.min(rowCount, Math.ceil((scrollTop + viewHeight) / ROW_HEIGHT) + 4));
@@ -94,8 +106,7 @@
   const matchSet = $derived(new Set(matches.map((match) => `${match.row}:${match.column}`)));
 
   function value(row: number, column: number): CellValue {
-    if (!sheet || row > sheet.rowCount || column > sheet.columnCount) return null;
-    return sheet.getRow(row).getCell(column).value as CellValue;
+    return sheet?.findRow(row)?.findCell(column)?.value as CellValue;
   }
 
   function cellText(row: number, column: number): string {
@@ -117,7 +128,9 @@
   }
 
   async function newWorkbook(): Promise<void> {
+    if (loading || saving) return;
     if (dirty && !confirm("Discard unsaved changes?")) return;
+    error = "";
     loading = true;
     try {
       const lib = await loadLibrary();
@@ -125,6 +138,8 @@
       book.addWorksheet("Sheet1");
       setWorkbook(book, "workbook.xlsx", 0);
       status = "New workbook.";
+    } catch (issue) {
+      error = errorMessage(issue);
     } finally {
       loading = false;
     }
@@ -143,7 +158,7 @@
 
   async function openFiles(files: File[]): Promise<void> {
     const file = files[0];
-    if (!file) return;
+    if (!file || loading || saving) return;
     if (dirty && !confirm("Discard unsaved changes?")) return;
     error = "";
     loading = true;
@@ -154,7 +169,8 @@
       const lower = file.name.toLowerCase();
       if (lower.endsWith(".csv") || lower.endsWith(".tsv") || lower.endsWith(".txt")) {
         const parsed = Papa.parse<string[]>(await file.text(), { skipEmptyLines: false, delimiter: lower.endsWith(".tsv") ? "\t" : "" });
-        const target = book.addWorksheet(file.name.replace(/\.[^.]+$/, "").slice(0, 31) || "Sheet1");
+        const sheetName = file.name.replace(/\.[^.]+$/, "").replace(/[\\/?*\[\]:]/g, "_").slice(0, 31).replace(/^'+|'+$/g, "");
+        const target = book.addWorksheet(sheetName && sheetName.toLowerCase() !== "history" ? sheetName : "Sheet1");
         for (const row of parsed.data) target.addRow(row.map((cell) => parseInput(cell)));
       } else if (lower.endsWith(".xls")) {
         throw new Error("Old .xls files (Excel 97–2003) are not supported. Save the file as .xlsx in Excel or LibreOffice first.");
@@ -172,10 +188,10 @@
   }
 
   function select(row: number, column: number, extend = false): void {
-    focus = { row: Math.max(1, row), column: Math.max(1, column) };
+    focus = { row: Math.max(1, Math.min(row, MAX_ROWS)), column: Math.max(1, Math.min(column, MAX_COLUMNS)) };
     if (!extend) anchor = focus;
     formulaBar = editValue(value(focus.row, focus.column));
-    scrollIntoView();
+    void tick().then(scrollIntoView);
   }
 
   function scrollIntoView(): void {
@@ -209,21 +225,22 @@
     requestAnimationFrame(() => editor?.focus());
   }
 
-  function commitEdit(move: "down" | "right" | "none" = "down"): void {
+  function commitEdit(move: "down" | "right" | "none" = "down", refocus = true): void {
     if (!editing) return;
     setCell(focus.row, focus.column, draft);
     editing = false;
     if (move === "down") select(focus.row + 1, focus.column);
     else if (move === "right") select(focus.row, focus.column + 1);
     else select(focus.row, focus.column);
-    viewport?.focus();
+    if (refocus) viewport?.focus();
   }
 
   function clearSelection(): void {
     if (!sheet) return;
     for (let row = selection.top; row <= selection.bottom; row++) {
       for (let column = selection.left; column <= selection.right; column++) {
-        if (row <= sheet.rowCount && column <= sheet.columnCount) sheet.getRow(row).getCell(column).value = null;
+        const cell = sheet.findRow(row)?.findCell(column);
+        if (cell) cell.value = null;
       }
     }
     dirty = true;
@@ -240,8 +257,9 @@
       const [dr, dc] = moves[event.key]!;
       select(focus.row + dr, focus.column + dc, extend);
     } else if (event.key === "Tab") {
+      if (event.shiftKey || focus.column >= MAX_COLUMNS) return;
       event.preventDefault();
-      select(focus.row, focus.column + (event.shiftKey ? -1 : 1));
+      select(focus.row, focus.column + 1);
     } else if (event.key === "Enter" || event.key === "F2") {
       event.preventDefault();
       startEdit();
@@ -290,7 +308,7 @@
 
   async function copySelection(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(selectionRows().map((row) => row.join("\t")).join("\n"));
+      await navigator.clipboard.writeText(Papa.unparse(selectionRows(), { delimiter: "\t", newline: "\n" }));
       status = "Copied the selection as tab-separated text.";
     } catch {
       error = "Clipboard access was denied.";
@@ -302,14 +320,19 @@
     const text = event.clipboardData?.getData("text/plain");
     if (!text) return;
     event.preventDefault();
-    const rows = text.replace(/\r?\n$/, "").split(/\r?\n/).map((line) => line.split("\t"));
+    const rows = Papa.parse<string[]>(text.replace(/\r?\n$/, ""), { delimiter: "\t" }).data;
+    const width = rows.reduce((max, row) => Math.max(max, row.length), 0);
+    if (focus.row + rows.length - 1 > MAX_ROWS || focus.column + width - 1 > MAX_COLUMNS) {
+      error = "The pasted range does not fit on this sheet.";
+      return;
+    }
     rows.forEach((cells, rowOffset) => cells.forEach((cell, columnOffset) => {
       sheet!.getRow(focus.row + rowOffset).getCell(focus.column + columnOffset).value = parseInput(cell) as ExcelJSType.CellValue;
     }));
     dirty = true;
     version++;
     anchor = focus;
-    select(focus.row + rows.length - 1, focus.column + Math.max(...rows.map((cells) => cells.length)) - 1, true);
+    select(focus.row + rows.length - 1, focus.column + width - 1, true);
     status = `Pasted ${rows.length} ${rows.length === 1 ? "row" : "rows"}.`;
   }
 
@@ -317,23 +340,35 @@
     const rows: (string | number | boolean | null)[][] = [];
     for (let row = 1; row <= target.rowCount; row++) {
       const cells: (string | number | boolean | null)[] = [];
-      for (let column = 1; column <= target.columnCount; column++) cells.push(plainValue(target.getRow(row).getCell(column).value as CellValue));
+      for (let column = 1; column <= target.columnCount; column++) cells.push(plainValue(target.findRow(row)?.findCell(column)?.value as CellValue));
       rows.push(cells);
     }
     return rows;
   }
 
   async function exportAs(format: "xlsx" | "csv" | "json"): Promise<void> {
-    if (!workbook || !sheet) return;
+    if (!workbook || !sheet || saving || loading) return;
+    if (exportMenu) exportMenu.open = false;
+    exportMenu?.querySelector("summary")?.focus();
+    saving = true;
+    error = "";
+    const revision = version;
     const base = fileName.replace(/\.[^.]+$/, "") || "workbook";
-    if (format === "xlsx") {
-      const buffer = await workbook.xlsx.writeBuffer();
-      downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${base}.xlsx`);
-      dirty = false;
-    } else if (format === "csv") {
-      downloadBlob(Papa.unparse(sheetRows(sheet).map((row) => row.map((cell) => cell ?? ""))), `${base}-${sheet.name}.csv`, "text/csv");
-    } else {
-      downloadBlob(JSON.stringify(rowsToObjects(sheetRows(sheet)), null, 2), `${base}-${sheet.name}.json`, "application/json");
+    try {
+      if (format === "xlsx") {
+        const buffer = await workbook.xlsx.writeBuffer();
+        downloadBlob(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${base}.xlsx`);
+        if (revision === version) dirty = false;
+      } else if (format === "csv") {
+        downloadBlob(Papa.unparse(sheetRows(sheet).map((row) => row.map((cell) => cell ?? ""))), `${base}-${sheet.name}.csv`, "text/csv");
+      } else {
+        downloadBlob(JSON.stringify(rowsToObjects(sheetRows(sheet)), null, 2), `${base}-${sheet.name}.json`, "application/json");
+      }
+      status = `Exported ${format.toUpperCase()}.`;
+    } catch (issue) {
+      error = errorMessage(issue);
+    } finally {
+      saving = false;
     }
   }
 
@@ -356,7 +391,8 @@
       error = "Sheet names must be 31 characters or fewer and cannot contain \\ / ? * [ ] :";
       return;
     }
-    sheet.name = name;
+    try { sheet.name = name; }
+    catch (issue) { error = errorMessage(issue); return; }
     dirty = true;
     version++;
   }
@@ -373,13 +409,20 @@
 
   function goTo(): void {
     const target = parseAddress(gotoAddress);
-    if (!target) {
+    if (!target || target.row < 1 || target.row > MAX_ROWS || target.column > MAX_COLUMNS) {
       error = `"${gotoAddress}" is not a cell address like B12.`;
       return;
     }
     error = "";
     select(target.row, target.column);
+    gotoAddress = "";
     viewport?.focus();
+  }
+
+  function findNext(event: SubmitEvent): void {
+    event.preventDefault();
+    const next = matches.find((match) => match.row > focus.row || (match.row === focus.row && match.column > focus.column)) ?? matches[0];
+    if (next) select(next.row, next.column);
   }
 
   $effect(() => {
@@ -404,22 +447,60 @@
   const format = (number: number | null): string => (number === null ? "—" : Number(number.toPrecision(12)).toLocaleString(undefined, { maximumFractionDigits: 10 }));
 </script>
 
-<ToolWorkbench description="Open, view, and edit Excel workbooks (.xlsx) and CSV files in your browser. Switch between sheets, edit cells and formulas, paste from other spreadsheets, see the sum and average of a selection, and export to XLSX, CSV, or JSON. Files are never uploaded.">
+<ToolWorkbench>
+  <input type="file" accept={FILE_TYPES} hidden bind:this={picker} onchange={(event) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    void openFiles(files);
+  }} />
   {#if !workbook}
-    <FileDropZone title="Open a spreadsheet" hint=".xlsx, .csv, or .tsv up to 50 MB. Files stay on your device." accept=".xlsx,.xlsm,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" disabled={loading} onfiles={openFiles} />
-    <div class="wb-toolbar">
-      <button onclick={newWorkbook} disabled={loading}><FilePlus2 size={15} /> New empty workbook</button>
-      {#if loading}<span class="wb-muted">Loading…</span>{/if}
+    <div class="start wb-panel" aria-busy={loading}>
+      <div class="start-actions wb-toolbar">
+        <Table2 size={18} aria-hidden="true" />
+        <button onclick={newWorkbook} disabled={loading}><FilePlus2 size={15} /> New workbook</button>
+        {#if loading}<span class="wb-small wb-muted" role="status">Opening workbook…</span>{/if}
+      </div>
+      <FileDropZone title="Open a spreadsheet" hint="Drop an XLSX, CSV, or TSV file here. Files stay on your device." accept={FILE_TYPES} disabled={loading} onfiles={openFiles} />
     </div>
   {:else}
-    <div class="wb-toolbar">
-      <strong class="file-name" title={fileName}>{fileName}{dirty ? " •" : ""}</strong>
-      {#if fileSize}<span class="wb-small wb-muted">{formatBytes(fileSize)}</span>{/if}
-      <span class="wb-spacer"></span>
-      <button class="primary" onclick={() => exportAs("xlsx")}><Download size={14} /> XLSX</button>
-      <button onclick={() => exportAs("csv")}><Download size={14} /> CSV</button>
-      <button onclick={() => exportAs("json")}><Download size={14} /> JSON</button>
-      <FileDropZone compact title="Open another file" hint="" accept=".xlsx,.xlsm,.csv,.tsv,.txt" disabled={loading} onfiles={openFiles} />
+    <div class="workspace wb-panel" class:dragging aria-busy={loading || saving} role="region" aria-label="Workbook"
+      ondragover={(event) => {
+        if (!event.dataTransfer?.types.includes("Files")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = loading || saving ? "none" : "copy";
+        dragging = !loading && !saving;
+      }}
+      ondragleave={(event) => {
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) dragging = false;
+      }}
+      ondrop={(event) => {
+        event.preventDefault();
+        dragging = false;
+        void openFiles(Array.from(event.dataTransfer?.files ?? []));
+      }}>
+    <div class="file-bar">
+      <div class="file-identity">
+        <Table2 size={18} aria-hidden="true" />
+        <strong class="file-name" title={fileName}>{fileName}</strong>
+        {#if dirty}<span class="wb-small dirty-mark">Unsaved</span>{:else if fileSize}<span class="wb-small wb-muted">{formatBytes(fileSize)}</span>{/if}
+      </div>
+      <div class="wb-toolbar file-actions">
+        <button onclick={() => picker?.click()} disabled={loading || saving}><FolderOpen size={15} /> Open file</button>
+        <button onclick={newWorkbook} disabled={loading || saving}><FilePlus2 size={15} /> New</button>
+        <details class="export-menu" bind:this={exportMenu} onkeydown={(event) => {
+          if (event.key === "Escape" && event.currentTarget.open) {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }
+        }}>
+          <summary class="wb-button"><Download size={15} /> Export <ChevronDown size={13} /></summary>
+          <div class="export-options">
+            <button onclick={() => exportAs("xlsx")} disabled={loading || saving}>XLSX <span>Workbook</span></button>
+            <button onclick={() => exportAs("csv")} disabled={loading || saving}>CSV <span>Current sheet</span></button>
+            <button onclick={() => exportAs("json")} disabled={loading || saving}>JSON <span>Current sheet</span></button>
+          </div>
+        </details>
+      </div>
     </div>
 
     <div class="formula-row">
@@ -427,6 +508,7 @@
         <label class="visually-hidden" for="goto">Go to cell</label>
         <input id="goto" class="wb-mono" bind:value={gotoAddress} placeholder={cellAddress(focus.row, focus.column)} spellcheck="false" />
       </form>
+      <div class="formula-field">
       <span class="fx" aria-hidden="true">fx</span>
       <label class="visually-hidden" for="formula-bar">Cell contents</label>
       <input
@@ -446,18 +528,14 @@
         }}
         spellcheck="false"
       />
-      <div class="search">
+      </div>
+      <form class="search" onsubmit={findNext}>
         <Search size={14} aria-hidden="true" />
         <label class="visually-hidden" for="sheet-search">Find in sheet</label>
         <input id="sheet-search" type="search" bind:value={search} placeholder="Find" />
-        {#if search}<span class="wb-small wb-muted">{matches.length >= 1000 ? "1000+" : matches.length}</span>{/if}
-        {#if matches.length}
-          <button class="wb-small" onclick={() => {
-            const next = matches.find((match) => match.row > focus.row || (match.row === focus.row && match.column > focus.column)) ?? matches[0]!;
-            select(next.row, next.column);
-          }}>Next</button>
-        {/if}
-      </div>
+        {#if search}<span class="wb-small wb-muted" aria-live="polite">{matches.length >= 1000 ? "1000+" : matches.length}</span>{/if}
+        <button type="submit" class="wb-small" disabled={!matches.length}>Next</button>
+      </form>
     </div>
 
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -493,12 +571,12 @@
               tabindex="-1"
               aria-selected={selected}
               style={`top: ${ROW_HEIGHT + (row - 1) * ROW_HEIGHT}px; left: ${HEADER_WIDTH + (column - 1) * COLUMN_WIDTH}px; width: ${COLUMN_WIDTH}px; height: ${ROW_HEIGHT}px;`}
-              onmousedown={(event) => { if (editing) commitEdit("none"); select(row, column, event.shiftKey); viewport?.focus(); event.preventDefault(); }}
+              onmousedown={(event) => { if (event.button !== 0 || event.target === editor) return; if (editing) commitEdit("none"); select(row, column, event.shiftKey); viewport?.focus(); event.preventDefault(); }}
               onmouseenter={(event) => { if (event.buttons === 1) select(row, column, true); }}
-              ondblclick={() => startEdit()}
+              ondblclick={(event) => { if (event.target !== editor) startEdit(); }}
             >
               {#if current && editing}
-                <input class="cell-editor wb-mono" bind:this={editor} bind:value={draft} onkeydown={onEditorKey} onblur={() => commitEdit("none")} spellcheck="false" />
+                <input class="cell-editor wb-mono" aria-label={`Edit ${cellAddress(row, column)}`} bind:this={editor} bind:value={draft} onkeydown={onEditorKey} onblur={() => commitEdit("none", false)} spellcheck="false" />
               {:else}
                 {cellText(row, column)}
               {/if}
@@ -510,14 +588,20 @@
 
     <div class="sheet-bar">
       <div class="tabs" role="tablist" aria-label="Sheets">
-        {#each workbook.worksheets as item, index (item.id)}
+        {#each sheetTabs as item, index (item.id)}
           <button role="tab" aria-selected={index === sheetIndex} class="tab" class:active-tab={index === sheetIndex} onclick={() => { sheetIndex = index; select(1, 1); }} ondblclick={renameSheet}>{item.name}</button>
         {/each}
+      </div>
+      <div class="sheet-actions">
         <button class="wb-icon" aria-label="Add sheet" title="Add sheet" onclick={addSheet}><Plus size={14} /></button>
-        {#if workbook.worksheets.length > 1}
+        <button class="wb-icon" aria-label="Rename current sheet" title="Rename sheet" onclick={renameSheet}><Pencil size={14} /></button>
+        {#if sheetTabs.length > 1}
           <button class="wb-icon" aria-label="Delete current sheet" title="Delete sheet" onclick={deleteSheet}><Trash2 size={14} /></button>
         {/if}
       </div>
+    </div>
+    <div class="sheet-status">
+      <span class="wb-small wb-muted wb-mono">{cellAddress(selection.top, selection.left)}{selection.top !== selection.bottom || selection.left !== selection.right ? `:${cellAddress(selection.bottom, selection.right)}` : ""}</span>
       <span class="wb-spacer"></span>
       {#if summary && summary.count > 1}
         <span class="wb-small summary">
@@ -528,30 +612,41 @@
         </span>
       {/if}
     </div>
-    <p class="wb-small wb-muted shortcuts">
-      <kbd>Enter</kbd> or double-click to edit · <kbd>Shift</kbd>+arrows to select · <kbd>Delete</kbd> clears · <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd> copy and paste · double-click a tab to rename it.
-      Formulas are kept but not recalculated here; cell styles, charts, and images are preserved only where the library supports them.
-    </p>
+    </div>
   {/if}
 
   {#if error}<p class="wb-error" role="alert">{error}</p>{/if}
-  {#if status}<p class="wb-small wb-muted" role="status">{status}</p>{/if}
+  {#if workbook && (loading || saving || status)}<p class="wb-small wb-muted" role="status">{loading ? "Opening workbook…" : saving ? "Exporting…" : status}</p>{/if}
 </ToolWorkbench>
 
 <style>
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .file-name { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  :global(.workbench) .wb-toolbar :global(.wb-drop.compact) { padding: .25rem .5rem; border-style: solid; flex: 0 1 auto; }
-  :global(.workbench) .wb-toolbar :global(.wb-drop.compact svg), :global(.workbench) .wb-toolbar :global(.wb-drop.compact .wb-drop-copy) { display: none; }
-  .formula-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-  .goto input { width: 6.5rem; }
+  .start { width: min(100%, 42rem); margin-inline: auto; }
+  .start-actions { padding: .75rem; }
+  .start :global(.wb-drop) { border-inline: 0; border-bottom: 0; }
+  .workspace { --sheet-selection: color-mix(in srgb, var(--color-accent) 9%, var(--color-bg-alt)); }
+  .workspace.dragging { outline: 2px dashed var(--color-accent); outline-offset: -2px; }
+  .file-bar, .file-identity, .file-actions { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+  .file-bar { flex-wrap: wrap; justify-content: space-between; padding: .625rem .75rem; border-bottom: 1px solid var(--color-border); }
+  .file-identity { flex: 1 1 13rem; }
+  .file-identity :global(svg), .file-identity > span { flex-shrink: 0; }
+  .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dirty-mark { color: var(--color-text-muted); border: 1px solid var(--color-border); padding: 0 .35rem; }
+  .export-menu { position: relative; }
+  .export-menu summary { list-style: none; }
+  .export-menu summary::-webkit-details-marker { display: none; }
+  .export-options { position: absolute; right: 0; top: calc(100% + .25rem); z-index: 4; width: 12rem; max-width: calc(100vw - 2rem); background: var(--color-bg-alt); border: 1px solid var(--color-border); box-shadow: 0 5px 16px #0002; }
+  :global(.workbench) .export-options button { width: 100%; justify-content: space-between; border: 0; }
+  .export-options span { font-size: .75rem; color: var(--color-text-muted); }
+  .formula-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) max-content; align-items: center; gap: .5rem; padding: .5rem .75rem; background: var(--color-bg); }
+  .goto input, .formula-input { width: 100%; }
+  .formula-field { display: flex; align-items: center; gap: .5rem; min-width: 0; }
   .fx { font-style: italic; color: var(--color-text-muted); }
-  .formula-input { flex: 1; min-width: min(100%, 14rem); }
-  .search { display: flex; align-items: center; gap: .4rem; color: var(--color-text-muted); }
-  .search input { width: 9rem; }
-  :global(.workbench) .search button { min-height: 2rem; padding: .2rem .55rem; }
-  .grid-viewport { position: relative; height: min(65vh, 40rem); min-height: 18rem; overflow: auto; border: 1px solid var(--color-border); background: var(--color-bg-alt); outline: none; }
-  .grid-viewport:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  .search { display: flex; align-items: center; gap: .4rem; min-width: 0; color: var(--color-text-muted); }
+  .search input { width: 8rem; }
+  :global(.workbench) .search button { min-height: 2.25rem; padding: .2rem .55rem; }
+  .grid-viewport { position: relative; height: min(65dvh, 40rem); min-height: 18rem; overflow: auto; border-block: 1px solid var(--color-border); background: var(--color-bg-alt); outline: none; scrollbar-color: var(--color-text-muted) var(--color-bg); }
+  .grid-viewport:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
   .grid-canvas { position: relative; }
   .corner, .column-header, .row-header, .cell { position: absolute; box-sizing: border-box; }
   .corner { z-index: 3; background: var(--color-bg); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
@@ -559,15 +654,25 @@
   .column-header.active, .row-header.active { color: var(--color-text); background: var(--color-border); }
   .cell { padding: 0 .4rem; line-height: 27px; font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); cursor: cell; user-select: none; font-variant-numeric: tabular-nums; }
   .cell.numeric { text-align: right; }
-  .cell.selected { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+  .cell.selected { background: var(--sheet-selection); }
   .cell.match { background: color-mix(in srgb, #eab308 30%, transparent); }
   .cell.current { box-shadow: inset 0 0 0 2px var(--color-accent); z-index: 1; overflow: visible; }
   :global(.workbench) .cell-editor { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0 .4rem; border: 0; font-size: .8rem; background: var(--color-bg-alt); box-shadow: inset 0 0 0 2px var(--color-accent); min-width: 14rem; }
-  .sheet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-  .tabs { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; }
+  .sheet-bar, .sheet-status { display: flex; align-items: center; gap: .5rem; padding: .4rem .75rem; min-width: 0; }
+  .sheet-bar { background: var(--color-bg); }
+  .sheet-status { flex-wrap: wrap; border-top: 1px solid var(--color-border); }
+  .sheet-actions { display: flex; flex-shrink: 0; gap: .25rem; }
+  .tabs { display: flex; gap: .25rem; align-items: center; overflow-x: auto; scrollbar-width: thin; }
   :global(.workbench) .tab { min-height: 2rem; padding: .2rem .75rem; font-size: .8rem; }
+  .tab { flex-shrink: 0; white-space: nowrap; }
   :global(.workbench) .tab.active-tab { background: var(--color-accent); color: var(--color-btn-text); border-color: var(--color-accent); }
   .summary { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .summary strong { color: var(--color-text); font-weight: 600; }
-  .shortcuts { line-height: 1.9; }
+  @media (max-width: 600px) {
+    .formula-row { grid-template-columns: 4rem minmax(0, 1fr); }
+    .search { grid-column: 1 / -1; }
+    .search input { flex: 1; }
+    .file-actions { width: 100%; }
+    .export-menu { margin-left: auto; }
+  }
 </style>

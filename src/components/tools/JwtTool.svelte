@@ -258,12 +258,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Decode JSON Web Tokens to inspect header and payload. Enable signing mode with a secret/private key to edit and re-sign tokens.
-    </p>
-  </header>
-
   <!-- Configuration -->
   <div class="mb-4 px-2 py-1 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex flex-wrap items-center gap-3 lg:gap-4">

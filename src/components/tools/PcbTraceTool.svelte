@@ -71,12 +71,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-5xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Calculate the minimum PCB trace width for a given current (or the maximum current for a given width) using the IPC-2221 standard, for external and internal layers. Also shows trace resistance, voltage drop, and power loss.
-    </p>
-  </header>
-
   <div class="mb-4 p-1 bg-(--color-border) inline-flex gap-1 self-start">
     {#each [{ id: "width", label: "Find width" }, { id: "current", label: "Find max current" }] as item (item.id)}
       <button

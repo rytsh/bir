@@ -116,13 +116,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-3">
-    <p class="text-sm text-(--color-text-muted)">
-      A complete PDF toolkit — merge, split, compress, convert, watermark, sign, OCR, and more. All
-      processing runs in your browser; your files never leave your device.
-    </p>
-  </header>
-
   <!-- Grouped tab nav -->
   <nav class="flex-none border-b border-(--color-border) mb-4">
     <div class="flex flex-col gap-1 pb-1">

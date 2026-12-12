@@ -141,12 +141,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate Lorem Ipsum placeholder text in words, sentences, or paragraphs.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-4 flex flex-wrap gap-4 items-center">
     <!-- Type Selector -->

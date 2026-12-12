@@ -314,12 +314,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header class="flex-none">
-    <p class="text-(--color-text-muted) text-sm">
-      Convert between 200+ units across length, weight, temperature, speed, area, volume, data storage, time, pressure, energy, power, frequency, and angle.
-    </p>
-  </header>
-
   <!-- Category selector -->
   <div class="flex-none py-2 px-3 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex flex-wrap gap-1.5">

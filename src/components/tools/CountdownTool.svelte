@@ -1485,13 +1485,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-2">
-    <p class="text-sm text-(--color-text-muted)">
-      Customizable countdown timer with color themes, presets, and end-of-time
-      alerts.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-4 flex flex-col gap-2">
     <!-- Time Input Row -->

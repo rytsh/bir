@@ -219,12 +219,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="sr-only">
-    <p class="text-sm text-(--color-text-muted)">
-      Query JSON with JSONPath, validate against JSON Schema, and generate TypeScript, Go, Rust, or JSON Schema types from sample data.
-    </p>
-  </header>
-
   <div class="mb-4 flex flex-wrap items-center gap-3">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">
       {#each tabs as tab (tab.id)}

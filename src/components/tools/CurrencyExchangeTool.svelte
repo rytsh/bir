@@ -482,10 +482,7 @@
 </script>
 
 <div class="min-h-full flex flex-col">
-  <header class="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert between currencies using live exchange rates from the European Central Bank.
-    </p>
+  <header class="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-end gap-2">
     <div class="flex items-center gap-2 shrink-0">
       <label class="text-xs text-(--color-text-muted) whitespace-nowrap" for="rate-date">Date</label>
       <input

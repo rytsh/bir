@@ -1088,12 +1088,6 @@
 </script>
 
 <div class="min-h-full w-full max-w-full min-w-0 flex flex-col gap-3 overflow-visible">
-  <header class="min-w-0">
-    <p class="text-sm text-(--color-text-muted)">
-      Make a meme: pick a placeholder template, upload an image, or paste a URL. Click text on the canvas to select, drag to reposition, and edit in the panel below.
-    </p>
-  </header>
-
   <div class="flex flex-col lg:flex-row gap-3 min-w-0 max-w-full">
     <!-- Left: source + canvas -->
     <div class="flex-1 flex flex-col gap-3 min-w-0">

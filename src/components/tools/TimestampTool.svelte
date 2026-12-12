@@ -351,12 +351,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert Unix timestamps to human-readable formats and vice versa.
-    </p>
-  </header>
-
   <!-- Live Current Timestamp -->
   <div class="mb-4 p-4 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex justify-between items-center mb-2">

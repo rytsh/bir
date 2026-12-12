@@ -213,12 +213,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header class="flex-none">
-    <p class="text-(--color-text-muted) text-sm">
-      Test your microphone with live audio visualization, volume metering, and test recording. All audio is processed locally in your browser.
-    </p>
-  </header>
-
   {#if permissionDenied}
     <div class="flex-none px-4 py-3 bg-(--color-error-bg) border border-(--color-error-border) text-(--color-error-text) text-sm">
       Microphone access was denied. Please allow microphone access in your browser settings and try again.

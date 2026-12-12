@@ -87,12 +87,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert text to NATO phonetic alphabet. Type a word or phrase and see it spelled out using the standardized phonetic alphabet.
-    </p>
-  </header>
-
   <!-- Input Section -->
   <div class="mb-4">
     <div class="flex justify-between items-center mb-2">

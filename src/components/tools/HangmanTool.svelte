@@ -333,12 +333,6 @@
 {/snippet}
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Classic hangman word game. Play with random words, or let one player enter a secret word for others to guess.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col lg:flex-row gap-6">
     <!-- Left: Game -->
     <div class="flex-1 flex flex-col items-center min-w-0">

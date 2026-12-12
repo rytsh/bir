@@ -692,7 +692,6 @@ ORDER BY task_count DESC;`;
         <span class="text-xs tabular-nums text-(--color-text-muted)">{formatBytes(databaseSize)}</span>
         <span class="text-xs tabular-nums text-(--color-text-muted)">{tableCount} tables · {viewCount} views</span>
       </div>
-      <p class="mt-1 text-xs text-(--color-text-muted)">The database stays in this browser tab. Changes affect only the in-memory copy until export.</p>
     </div>
 
     <div class="flex flex-wrap gap-2">

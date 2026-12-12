@@ -360,12 +360,6 @@ ${previewContainer.innerHTML}
 </style>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      View .docx files in the browser. Export to HTML or Markdown.
-    </p>
-  </header>
-
   {#if errorMessage}
     <div class="mb-4 p-3 border border-red-500 bg-red-500/10 text-red-500 text-sm">
       {errorMessage}

@@ -1385,14 +1385,6 @@
 </script>
 
 <div class="h-[calc(100dvh-4.5rem)] min-h-0 overflow-hidden flex flex-col gap-4">
-    <header>
-        <p class="text-sm text-(--color-text-muted)">
-            Chat with a local AI assistant or mask PII with OpenAI Privacy
-            Filter. Local modes run privately in your browser; cloud endpoint
-            mode sends data to the selected provider.
-        </p>
-    </header>
-
     {#if errorMessage}
         <div
             class="p-3 border border-red-500 bg-red-500/10 text-red-500 text-sm"
@@ -1403,7 +1395,12 @@
 
     <div class="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
         <!-- Sidebar / Settings -->
-        <div class="lg:w-72 shrink-0 flex flex-col gap-2 min-h-0 max-h-[34dvh] lg:max-h-none overflow-y-auto pr-1">
+        <div
+            class="assistant-settings lg:w-72 shrink-0 flex flex-col gap-2 min-h-0 max-h-[34dvh] lg:max-h-none overflow-y-auto focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-(--color-accent)"
+            role="region"
+            aria-label="Assistant settings"
+            tabindex="0"
+        >
             <div
                 class="px-4 py-2 border border-(--color-border) bg-(--color-bg-alt) flex flex-col gap-2"
             >
@@ -2159,6 +2156,14 @@
 </div>
 
 <style>
+    .assistant-settings {
+        scrollbar-width: none;
+    }
+
+    .assistant-settings::-webkit-scrollbar {
+        display: none;
+    }
+
     .range-rect::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;

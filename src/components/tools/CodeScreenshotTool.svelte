@@ -409,12 +409,6 @@ console.log(\`Fibonacci(10) = \${result}\`);`;
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header class="flex-none">
-    <p class="text-(--color-text-muted) text-sm">
-      Create beautiful code screenshots with syntax highlighting, custom themes, and gradient backgrounds. Export as PNG or SVG.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col lg:flex-row gap-4 min-h-0 overflow-auto">
     <!-- Settings panel -->
     <div class="lg:w-72 flex-none flex flex-col gap-3">

@@ -418,12 +418,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header>
-    <p class="text-sm text-(--color-text-muted)">
-      Generate fake data for testing and development using various field types.
-    </p>
-  </header>
-
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
     <!-- Left: Field Selection -->
     <div class="flex flex-col gap-4 overflow-auto">

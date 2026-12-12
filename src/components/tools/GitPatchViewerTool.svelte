@@ -39,7 +39,10 @@ index 99a5..a22c 100644
   let editing = $state<boolean>(false);
   let content = $state<HTMLDivElement>();
   let fileList = $state<HTMLElement>();
-  const parsed = $derived.by(() => { try { if (source.length > 4 * 1024 * 1024) throw new Error("Patch exceeds 4 MB. Choose a smaller patch."); return { files: parsePatch(source), error: "" }; } catch (issue) { return { files: [] as PatchFile[], error: errorMessage(issue) }; } });
+  const parsed = $derived.by(() => {
+    try { return { files: parsePatch(source), error: "" }; }
+    catch (issue) { return { files: [] as PatchFile[], error: errorMessage(issue) }; }
+  });
   const filtered = $derived(parsed.files.map((file, index) => ({ file, index })).filter(({ file }) => file.label.toLowerCase().includes(query.toLowerCase())));
   const file = $derived(parsed.files[selected]);
   const additions = $derived(parsed.files.reduce((sum, item) => sum + item.additions, 0));
@@ -51,7 +54,10 @@ index 99a5..a22c 100644
     status = origin;
   }
   async function open(files: File[]): Promise<void> {
-    try { if (files[0].size > 4 * 1024 * 1024) throw new Error("Patch exceeds 4 MB. Choose a smaller patch."); load(await files[0].text(), `Opened ${files[0].name}.`); } catch (issue) { error = errorMessage(issue); }
+    const [file] = files;
+    if (!file) return;
+    try { load(await file.text(), `Opened ${file.name}.`); }
+    catch (issue) { error = errorMessage(issue); }
   }
   async function pasteFromClipboard(): Promise<void> {
     try { const text: string = await navigator.clipboard.readText(); if (!text.trim()) throw new Error("The clipboard is empty."); load(text, "Pasted from clipboard."); }
@@ -94,7 +100,7 @@ index 99a5..a22c 100644
 </script>
 
 <svelte:window onkeydown={shortcut} />
-<ToolWorkbench description="Review Git patches without applying them. Browse changed files, read hunks in unified or split view, and spot additions, deletions, renames, and binary changes — all locally.">
+<ToolWorkbench>
   {#if !hasPatch || editing}
     <section class="wb-panel paste-panel">
       <div class="wb-panel-heading">
@@ -110,7 +116,7 @@ index 99a5..a22c 100644
         <span class="wb-small wb-muted">Read-only: patches are never applied and code is never executed.</span>
       </div>
     </section>
-    <FileDropZone accept=".patch,.diff,text/plain" compact title="Or open a .patch / .diff file" hint="Up to 4 MB · Git and plain unified diffs" onfiles={open} />
+    <FileDropZone accept=".patch,.diff,text/plain" compact title="Or open a .patch / .diff file" hint="Git and plain unified diffs" onfiles={open} />
   {/if}
   {#if error || parsed.error}<p class="wb-error" role="alert">{error || parsed.error}</p>{/if}
 

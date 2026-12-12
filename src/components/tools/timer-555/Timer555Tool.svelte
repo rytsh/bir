@@ -100,12 +100,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-4xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Calculate NE555 timer frequency, period, and duty cycle in astable mode, pulse width in monostable mode, or design R1/R2 from a target frequency and duty cycle with standard E-series values.
-    </p>
-  </header>
-
   <div class="mb-4 flex flex-wrap items-center gap-4">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">
       {#each MODES as item (item.id)}

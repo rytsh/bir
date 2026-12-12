@@ -44,7 +44,7 @@ Seven browser-local utilities extend the existing 1.tools interface. Open a rout
 
 - Paste `git diff` output, open `.patch`/`.diff`, or load the example. Browse/filter files, inspect hunk line numbers, switch unified/split views, hide context, and wrap long lines.
 - View rename/mode metadata and binary-change notices; download the source or selected-file patch. This is read-only: patches are never applied and code is never executed.
-- Limits: 4 MiB file input (pasted text is capped at 4 × 1,024 × 1,024 string characters), 100,000 lines. Supports Git/plain unified diffs, including quoted paths; combined merge diffs are rejected. Export a unified diff against one parent instead. Binary payloads remain in downloads but cannot be visually compared.
+- No fixed file-size or line-count limit; large patches depend on available browser memory. Supports Git/plain unified diffs, including quoted paths; combined merge diffs are rejected. Export a unified diff against one parent instead. Binary payloads remain in downloads but cannot be visually compared.
 
 ### URL Inspector — `/network/url-inspector`
 

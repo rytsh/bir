@@ -177,44 +177,38 @@
   }
 
   function getProtocolColor(protocol: string): string {
-    if (protocol === "TCP") return "text-blue-500";
-    if (protocol === "UDP") return "text-green-500";
-    return "text-purple-500";
+    if (protocol === "TCP") return "text-blue-700 [:root.dark_&]:text-blue-400";
+    if (protocol === "UDP") return "text-green-700 [:root.dark_&]:text-green-400";
+    return "text-purple-700 [:root.dark_&]:text-purple-400";
   }
 
   function getCategoryColor(category: string): string {
     const colors: Record<string, string> = {
-      "Web": "bg-blue-500/20 text-blue-400",
-      "Email": "bg-yellow-500/20 text-yellow-400",
-      "Database": "bg-green-500/20 text-green-400",
-      "Network": "bg-cyan-500/20 text-cyan-400",
-      "Remote Access": "bg-red-500/20 text-red-400",
-      "File Transfer": "bg-orange-500/20 text-orange-400",
-      "VPN": "bg-purple-500/20 text-purple-400",
-      "Messaging": "bg-pink-500/20 text-pink-400",
-      "Development": "bg-indigo-500/20 text-indigo-400",
-      "Containers": "bg-teal-500/20 text-teal-400",
-      "Authentication": "bg-amber-500/20 text-amber-400",
-      "Monitoring": "bg-lime-500/20 text-lime-400",
-      "DevOps": "bg-emerald-500/20 text-emerald-400",
-      "Distributed": "bg-violet-500/20 text-violet-400",
-      "Directory": "bg-rose-500/20 text-rose-400",
-      "Printing": "bg-slate-500/20 text-slate-400",
-      "Windows": "bg-sky-500/20 text-sky-400",
-      "VoIP": "bg-fuchsia-500/20 text-fuchsia-400",
-      "Proxy": "bg-stone-500/20 text-stone-400",
+      "Web": "bg-blue-500/20 text-blue-800 [:root.dark_&]:text-blue-400",
+      "Email": "bg-yellow-500/20 text-yellow-800 [:root.dark_&]:text-yellow-400",
+      "Database": "bg-green-500/20 text-green-800 [:root.dark_&]:text-green-400",
+      "Network": "bg-cyan-500/20 text-cyan-800 [:root.dark_&]:text-cyan-400",
+      "Remote Access": "bg-red-500/20 text-red-800 [:root.dark_&]:text-red-400",
+      "File Transfer": "bg-orange-500/20 text-orange-800 [:root.dark_&]:text-orange-400",
+      "VPN": "bg-purple-500/20 text-purple-800 [:root.dark_&]:text-purple-400",
+      "Messaging": "bg-pink-500/20 text-pink-800 [:root.dark_&]:text-pink-400",
+      "Development": "bg-indigo-500/20 text-indigo-800 [:root.dark_&]:text-indigo-400",
+      "Containers": "bg-teal-500/20 text-teal-800 [:root.dark_&]:text-teal-400",
+      "Authentication": "bg-amber-500/20 text-amber-800 [:root.dark_&]:text-amber-400",
+      "Monitoring": "bg-lime-500/20 text-lime-800 [:root.dark_&]:text-lime-400",
+      "DevOps": "bg-emerald-500/20 text-emerald-800 [:root.dark_&]:text-emerald-400",
+      "Distributed": "bg-violet-500/20 text-violet-800 [:root.dark_&]:text-violet-400",
+      "Directory": "bg-rose-500/20 text-rose-800 [:root.dark_&]:text-rose-400",
+      "Printing": "bg-slate-500/20 text-slate-800 [:root.dark_&]:text-slate-400",
+      "Windows": "bg-sky-500/20 text-sky-800 [:root.dark_&]:text-sky-400",
+      "VoIP": "bg-fuchsia-500/20 text-fuchsia-800 [:root.dark_&]:text-fuchsia-400",
+      "Proxy": "bg-stone-500/20 text-stone-800 [:root.dark_&]:text-stone-400",
     };
-    return colors[category] || "bg-gray-500/20 text-gray-400";
+    return colors[category] || "bg-gray-500/20 text-gray-800 [:root.dark_&]:text-gray-400";
   }
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Reference for common network ports and their services. Click a port number to copy.
-    </p>
-  </header>
-
   <!-- Filters -->
   <div class="flex flex-wrap gap-3 mb-4 pb-4 border-b border-(--color-border)">
     <input
@@ -319,15 +313,15 @@
   <div class="mt-4 pt-4 border-t border-(--color-border)">
     <div class="flex flex-wrap gap-4 text-xs text-(--color-text-muted)">
       <div class="flex items-center gap-2">
-        <span class="font-mono text-blue-500">TCP</span>
+        <span class="font-mono {getProtocolColor('TCP')}">TCP</span>
         <span>Connection-oriented, reliable</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="font-mono text-green-500">UDP</span>
+        <span class="font-mono {getProtocolColor('UDP')}">UDP</span>
         <span>Connectionless, fast</span>
       </div>
       <div class="flex items-center gap-2">
-        <span class="font-mono text-purple-500">TCP/UDP</span>
+        <span class="font-mono {getProtocolColor('TCP/UDP')}">TCP/UDP</span>
         <span>Both protocols</span>
       </div>
     </div>

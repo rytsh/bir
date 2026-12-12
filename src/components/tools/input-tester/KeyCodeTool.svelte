@@ -86,12 +86,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Press any key to see its code, keyCode, and other properties. Useful for implementing keyboard event handlers.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-4 flex items-center gap-4">
     <label class="flex items-center gap-2 cursor-pointer">

@@ -304,13 +304,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Remove backgrounds from images instantly in your browser using AI. All
-      processing happens locally on your device.
-    </p>
-  </header>
-
   {#if errorMessage}
     <div
       class="mb-4 p-3 border border-red-500 bg-red-500/10 text-red-500 text-sm"

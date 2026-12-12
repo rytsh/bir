@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { getAllTools } from "../src/data/tools.ts";
 
 const site = "https://1.tools";
 const output = new URL("../dist/", import.meta.url).pathname;
@@ -22,6 +23,7 @@ function attributes(tag) {
 const files = await collectFiles(output);
 const htmlFiles = files.filter((file) => file.endsWith(".html"));
 const indexableURLs = new Set();
+const toolPaths = new Set(getAllTools().map((tool) => tool.path));
 
 for (const file of htmlFiles) {
   const name = relative(output, file);
@@ -39,6 +41,10 @@ for (const file of htmlFiles) {
   const links = [...html.matchAll(/<link\b[^>]*>/g)].map((match) => attributes(match[0]));
   const canonical = links.filter((item) => item.rel === "canonical");
   const route = name === "index.html" ? "/" : `/${name.replace(/index\.html$/, "")}`;
+  if (toolPaths.has(route)) {
+    assert.match(html, /<button[^>]+\bdata-tool-help-open\b/, `${name}: missing tool help button`);
+    assert.match(html, /<dialog[^>]+\bid="tool-help"/, `${name}: missing tool help content`);
+  }
   assert.equal(canonical.length, 1, `${name}: expected exactly one canonical`);
   assert.equal(canonical[0].href, `${site}${route}`, `${name}: canonical mismatch`);
   assert.equal(meta.find((item) => item.property === "og:url")?.content, canonical[0].href, `${name}: Open Graph URL mismatch`);

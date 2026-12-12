@@ -157,12 +157,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Look up DNS records for a domain or perform reverse DNS lookups for IP addresses.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="flex gap-0 mb-4 border-b border-(--color-border)">
     <button

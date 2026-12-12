@@ -6,7 +6,7 @@ import FavoriteButton from "../components/FavoriteButton.svelte";
 import Sidebar from "../components/Sidebar.astro";
 import ThemeToggle from "../components/ThemeToggle.svelte";
 import ToolHelp from "../components/ToolHelp.astro";
-import { getToolGuide } from "../data/toolGuides.ts";
+import { getToolGuide, toolHelpNotes } from "../data/toolGuides.ts";
 import { getToolByPath } from "../data/tools";
 import { normalizePagePath } from "../lib/paths.ts";
 
@@ -313,7 +313,12 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
             <div id="navbar-tool-actions" class="flex min-w-0 max-w-[calc(100vw-8rem)] items-center gap-1 overflow-x-auto lg:max-w-none">
               <slot name="navbar-actions" />
             </div>
-            {currentTool && toolGuide && <ToolHelp name={currentTool.name} guide={toolGuide} />}
+            {currentTool && <ToolHelp
+              name={currentTool.name}
+              description={currentTool.description}
+              guide={toolGuide}
+              note={toolHelpNotes[currentTool.id]}
+            />}
             {currentTool && <FavoriteButton tool={currentTool} variant="navbar" showLabel={true} client:load />}
             <ThemeToggle client:load />
           </div>

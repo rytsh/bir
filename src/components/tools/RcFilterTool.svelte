@@ -145,12 +145,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-5xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Calculate the cutoff frequency of first-order RC and RL filters and second-order LC filters, or pick a component for a target frequency with standard E-series values. Includes a Bode magnitude plot and attenuation table.
-    </p>
-  </header>
-
   <div class="flex flex-wrap gap-3 mb-4">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">
       {#each [{ id: "rc", label: "RC" }, { id: "rl", label: "RL" }, { id: "lc", label: "LC" }] as item (item.id)}

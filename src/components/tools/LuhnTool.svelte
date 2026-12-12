@@ -152,12 +152,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Validate credit card numbers using the Luhn algorithm (mod 10).
-    </p>
-  </header>
-
   <!-- Input Section -->
   <div class="mb-4">
     <div class="flex justify-between items-center mb-2">

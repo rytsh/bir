@@ -261,7 +261,7 @@ o=vec4(v,v*.5,1.-v,1.);}`));
   const fmt = (value: number | null, digits = 1): string => (value === null ? "—" : value.toLocaleString(undefined, { maximumFractionDigits: digits }));
 </script>
 
-<ToolWorkbench description="Measure how fast this device runs JavaScript on one and all CPU cores, how quickly the GPU renders and computes with WebGL and WebGPU, and how fast the browser reads and writes storage. Close other tabs for steadier results. Scores compare runs on this device; they are not a lab benchmark.">
+<ToolWorkbench>
   <div class="wb-toolbar">
     <button class="primary" onclick={runCpu} disabled={!!running}><Cpu size={15} /> CPU</button>
     <button onclick={runGpu} disabled={!!running}><MonitorPlay size={15} /> GPU</button>

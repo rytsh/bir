@@ -292,14 +292,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate MD5, SHA-1, SHA-2, SHA-3, BLAKE3, CRC32, and xxHash checksums
-      from text, files, or URLs, and verify a file against an expected hash.
-      HMAC mode supports MD5 and SHA-1/2.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-4 flex flex-col gap-4">
     <div class="flex flex-wrap gap-4 items-end">

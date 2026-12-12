@@ -844,12 +844,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="sr-only">
-    <p class="text-sm text-(--color-text-muted)">
-      Format and prettify JSON, YAML, TOML, Markdown, CSS, HTML, XML, CSV, and SQL with customizable indentation.
-    </p>
-  </header>
-
   <!-- Configuration -->
   <div class="mb-4 py-1 px-2 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex flex-wrap items-center gap-3">

@@ -395,12 +395,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-3 overflow-auto">
-  <header>
-    <p class="text-sm text-(--color-text-muted)">
-      Hide messages or files inside PNG images using LSB steganography. Optional AES-GCM encryption with PBKDF2 key derivation. The output PNG is visually near-identical to the cover.
-    </p>
-  </header>
-
   <!-- Mode -->
   <div class="flex gap-1">
     {#each [["hide", "Hide"], ["reveal", "Reveal"]] as [val, label]}

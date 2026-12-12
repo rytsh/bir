@@ -771,13 +771,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Encode text or files to Base64/Base62/Base58/Base32/Base85, decode encoded strings, or download decoded
-      content as a file.
-    </p>
-  </header>
-
   <!-- Hidden file input -->
   <input
     type="file"

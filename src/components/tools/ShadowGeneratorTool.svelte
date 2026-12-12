@@ -118,12 +118,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate CSS box-shadow and text-shadow with visual preview.
-    </p>
-  </header>
-
   <!-- Shadow Type Toggle -->
   <div class="mb-4 flex gap-2">
     <button

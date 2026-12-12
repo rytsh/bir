@@ -162,12 +162,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Compress JPEG, PNG, and WebP images to reduce file size.
-    </p>
-  </header>
-
   {#if errorMessage}
     <div class="mb-4 p-3 border border-red-500 bg-red-500/10 text-red-500 text-sm">
       {errorMessage}

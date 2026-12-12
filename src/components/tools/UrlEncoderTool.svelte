@@ -128,12 +128,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Encode special characters for URLs or decode URL-encoded text back to readable format.
-    </p>
-  </header>
-
   <!-- Mode Toggle -->
   <div class="mb-4 flex flex-wrap items-center gap-4">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">

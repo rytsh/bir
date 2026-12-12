@@ -195,25 +195,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Press <kbd
-        class="px-1.5 py-0.5 text-xs bg-(--color-bg-alt) border border-(--color-border)"
-        >Space</kbd
-      >
-      to start/stop,
-      <kbd
-        class="px-1.5 py-0.5 text-xs bg-(--color-bg-alt) border border-(--color-border)"
-        >L</kbd
-      >
-      for lap,
-      <kbd
-        class="px-1.5 py-0.5 text-xs bg-(--color-bg-alt) border border-(--color-border)"
-        >R</kbd
-      > to reset.
-    </p>
-  </header>
-
   <div class="flex flex-col lg:flex-row gap-6 flex-1">
     <!-- Main Timer Display -->
     <div class="flex-1 flex flex-col items-center justify-center">

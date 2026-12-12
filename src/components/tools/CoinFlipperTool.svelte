@@ -118,12 +118,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Flip a coin to make decisions. Track your flip history and statistics.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col lg:flex-row gap-6">
     <!-- Left: Coin and Controls -->
     <div class="flex-1 flex flex-col items-center">

@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { Box, Camera, Download, Grid3x3, Maximize, Pause, Play, RotateCcw, Scan, Sun } from "@lucide/svelte";
+  import { Box, Camera, Download, FolderOpen, Grid3x3, Maximize, Pause, Play, RotateCcw, Scan, Sun } from "@lucide/svelte";
   import type * as THREEType from "three";
-  import FileDropZone from "../ui/FileDropZone.svelte";
   import ToolWorkbench from "../ui/ToolWorkbench.svelte";
   import { ACCEPT, MODEL_FORMATS, formatCount, formatForFile, pickMainFile, type ModelStats } from "../../lib/model-formats.ts";
   import { downloadBlob, errorMessage, formatBytes } from "../../lib/workbench.ts";
@@ -11,6 +10,8 @@
   interface Outline { id: number; name: string; type: string; depth: number; visible: boolean }
 
   let container = $state<HTMLDivElement>();
+  let fileInput = $state<HTMLInputElement>();
+  let dragging = $state(false);
   let error = $state<string>("");
   let status = $state<string>("");
   let loading = $state<boolean>(false);
@@ -37,6 +38,7 @@
   let ready = $state(false);
   let showFormats = $state<boolean>(false);
   let exporting = $state(false);
+  const canOpenFile = $derived(ready && !loading && !exporting);
   let disposed = false;
 
   let THREE: typeof THREEType;
@@ -473,6 +475,27 @@
     }
   }
 
+  function chooseFiles(event: Event): void {
+    const input = event.currentTarget as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = "";
+    if (canOpenFile && files.length) void open(files);
+  }
+
+  function dragFiles(event: DragEvent): void {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = canOpenFile ? "copy" : "none";
+    dragging = canOpenFile;
+  }
+
+  function dropFiles(event: DragEvent): void {
+    event.preventDefault();
+    dragging = false;
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    if (canOpenFile && files.length) void open(files);
+  }
+
   function screenshot(): void {
     if (!renderer) return;
     renderer.render(scene, camera);
@@ -530,17 +553,13 @@
   const unit = (value: number): string => (value >= 100 ? value.toFixed(0) : value >= 10 ? value.toFixed(1) : value >= 1 ? value.toFixed(2) : value.toPrecision(3));
 </script>
 
-<ToolWorkbench description="Open 3D models in the browser: glTF, FBX, OBJ, STL, PLY, 3MF, USDZ, Collada, STEP, IGES, Rhino 3DM, IFC, point clouds, Gaussian splats, and more ({MODEL_FORMATS.flatMap((format) => format.extensions).length} file extensions). Orbit, inspect the scene tree and stats, play animations, and export to GLB, STL, OBJ, or PLY. Files never leave your device.">
-  <FileDropZone multiple compact={!!model} title={model ? "Open another model" : "Drop a 3D model"} hint="Add textures, .mtl, or .bin files together with the model. Files stay on your device." accept={ACCEPT} disabled={!ready || loading || exporting} onfiles={open} />
-
-  {#if error}<p class="wb-error" role="alert">{error}</p>{/if}
-  {#if missing.length}
-    <p class="wb-note wb-small">Missing referenced files: <span class="wb-mono">{missing.slice(0, 8).join(", ")}{missing.length > 8 ? ` and ${missing.length - 8} more` : ""}</span>. Drop them together with the model to show textures and materials.</p>
-  {/if}
-  {#each warnings as warning (warning)}<p class="wb-note wb-small">{warning}</p>{/each}
-
+<ToolWorkbench>
   <div class="viewer-shell">
     <div class="toolbar wb-toolbar">
+      <button type="button" class="wb-small file-picker" disabled={!canOpenFile} onclick={() => fileInput?.click()} title="Open model files">
+        <FolderOpen size={15} aria-hidden="true" /> File
+      </button>
+      <input type="file" bind:this={fileInput} accept={ACCEPT} multiple hidden onchange={chooseFiles} />
       <div class="group" role="group" aria-label="Shading">
         {#each [["standard", "Shaded"], ["clay", "Clay"], ["wireframe", "Wire"], ["normals", "Normals"]] as [value, label] (value)}
           <button class="wb-small" aria-pressed={shading === value} onclick={() => (shading = value as Shading)} disabled={!model || exporting}>{label}</button>
@@ -559,18 +578,34 @@
       <button class="wb-small wb-icon" onclick={screenshot} disabled={!model} aria-label="Save screenshot" title="Save screenshot (PNG)"><Camera size={14} /></button>
       <button class="wb-small wb-icon" onclick={toggleFullscreen} aria-label="Fullscreen" title="Fullscreen"><Maximize size={14} /></button>
     </div>
-    <div class="canvas" class:checker={background === "transparent"} bind:this={container}>
-      {#if !model && !loading}
-        <div class="empty">
-          <strong>No model loaded</strong>
-          <span>Drag to orbit, right-drag or Shift-drag to pan, scroll to zoom.</span>
+    <div class="canvas" class:checker={background === "transparent"} bind:this={container}
+      ondragover={dragFiles} ondrop={dropFiles}
+      ondragleave={(event) => {
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) dragging = false;
+      }}>
+      {#if dragging || loading || !model}
+        <div class="viewport-message" class:dragging role="status">
+          {#if dragging}
+            <strong>Release to open files</strong>
+          {:else if loading}
+            <strong>{status || "Loading"}…</strong>
+          {:else if ready}
+            <FolderOpen size={24} strokeWidth={1.5} aria-hidden="true" />
+            <strong>Drop a 3D model here</strong>
+            <span>Or choose File above. Add textures and other linked files together.</span>
+          {:else if !error}
+            <strong>Starting viewer…</strong>
+          {/if}
         </div>
-      {/if}
-      {#if loading}
-        <div class="empty"><strong>{status || "Loading"}…</strong></div>
       {/if}
     </div>
   </div>
+
+  {#if error}<p class="wb-error" role="alert">{error}</p>{/if}
+  {#if missing.length}
+    <p class="wb-note wb-small">Missing referenced files: <span class="wb-mono">{missing.slice(0, 8).join(", ")}{missing.length > 8 ? ` and ${missing.length - 8} more` : ""}</span>. Drop them together with the model to show textures and materials.</p>
+  {/if}
+  {#each warnings as warning (warning)}<p class="wb-note wb-small">{warning}</p>{/each}
 
   {#if model && stats && fileInfo}
     <div class="columns">
@@ -678,11 +713,13 @@
   .group { display: inline-flex; gap: 2px; }
   :global(.workbench) .toolbar button { min-height: 2rem; padding: .2rem .55rem; }
   :global(.workbench) .toolbar button.wb-icon { min-width: 2rem; padding: .2rem; }
-  .canvas { position: relative; height: min(70vh, 42rem); min-height: 20rem; touch-action: none; }
+  :global(.workbench) .toolbar .file-picker { padding-inline: .75rem; }
+  .canvas { position: relative; height: min(70vh, 42rem); min-height: 20rem; background-color: #2b2f36; touch-action: none; }
   .canvas :global(canvas) { display: block; width: 100%; height: 100%; outline: none; }
   .checker { background-color: #fff; background-image: repeating-conic-gradient(#d9dbe0 0% 25%, transparent 0% 50%); background-size: 20px 20px; }
-  .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; color: #c6c9cf; pointer-events: none; text-align: center; padding: 1rem; }
-  .empty span { font-size: .8rem; opacity: .8; }
+  .viewport-message { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; color: #f0f3f8; background: rgb(25 30 39 / .82); pointer-events: none; text-align: center; padding: 1rem; }
+  .viewport-message span { max-width: 34ch; font-size: .8rem; color: #d3dae5; }
+  .viewport-message.dragging { outline: 2px dashed #d3dae5; outline-offset: -8px; }
   .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
   .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 18rem; }
   .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem 1rem; align-items: end; }

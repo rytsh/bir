@@ -124,12 +124,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate placeholder images with custom dimensions, colors, and text.
-    </p>
-  </header>
-
   <div class="flex flex-col lg:flex-row gap-6 flex-1">
     <!-- Controls -->
     <div class="lg:w-80 flex flex-col gap-4">

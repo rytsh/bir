@@ -68,7 +68,7 @@
   function isEncoded(value: string): boolean { return /%[0-9a-f]{2}/i.test(value); }
 </script>
 
-<ToolWorkbench description="Break a URL into parts, edit its query parameters live, reveal nested percent-encoding, and strip tracking parameters. Nothing is fetched — inspection is offline.">
+<ToolWorkbench>
   <section class="wb-panel input-panel">
     <label class="visually-hidden" for="url-input">URL to inspect</label>
     <textarea id="url-input" class="url-input wb-mono" rows="2" spellcheck="false" bind:value={source} placeholder="Paste a URL — https://example.com/path?key=value#section" onfocus={(event) => event.currentTarget.select()}></textarea>

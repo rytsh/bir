@@ -207,12 +207,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-4xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Calculate Unix file permissions. Toggle checkboxes or type an octal (755) or symbolic (rwxr-xr-x) value. Supports SetUID, SetGID, and sticky bits and generates the matching chmod command.
-    </p>
-  </header>
-
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
     <div>
       <label for="chmod-octal" class="block text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-2">

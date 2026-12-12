@@ -348,13 +348,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert between Julian Day Number (JDN), Julian Date (JD), and calendar
-      date.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="flex gap-0 mb-4 border-b border-(--color-border)">
     <button

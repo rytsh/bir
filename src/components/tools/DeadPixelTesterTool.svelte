@@ -169,12 +169,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Test your screen for dead or stuck pixels using solid colors and patterns. Use arrow keys (left/right for colors, up/down for patterns) or spacebar to cycle. On touch devices, double-tap to exit fullscreen.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="flex flex-col gap-4 mb-4">
     <!-- Color Selection -->

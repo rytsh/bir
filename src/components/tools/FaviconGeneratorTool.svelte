@@ -977,12 +977,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Create favicons from icons or your own SVGs with customizable colors, shapes, and sizes. Download as PNG or ICO.
-    </p>
-  </header>
-
   <div class="flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
     <!-- Left Panel: Controls -->
     <div class="lg:w-80 flex flex-col gap-4 shrink-0">

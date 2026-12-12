@@ -95,7 +95,7 @@
 </script>
 
 <svelte:window onkeydown={shortcut} />
-<ToolWorkbench description="Inspect a browser network session locally. Find slow requests, large responses, failing endpoints, and domain traffic using a waterfall timeline and request details.">
+<ToolWorkbench>
   <FileDropZone accept=".har,.json,application/json" compact={!!analysis} title={analysis ? "Open another HAR file" : "Drop a HAR network recording"} hint="Chrome / Edge / Firefox DevTools → Network → right-click → Save all as HAR. Requests in the file are never replayed." disabled={busy} onfiles={open} />
   {#if !analysis}
     <div class="wb-toolbar"><button onclick={sample} disabled={busy}>Load example session</button><span class="wb-small wb-muted">HAR files may contain cookies, tokens, and private response bodies. They stay in this tab.</span></div>

@@ -233,12 +233,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate ANSI escape codes for colored terminal text or preview existing ANSI text.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="flex gap-2 mb-4 border-b border-(--color-border)">
     <button

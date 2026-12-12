@@ -2028,12 +2028,6 @@
 </script>
 
 <div class="h-full min-h-0 flex flex-col">
-  <header class="mb-4 shrink-0">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate ASCII art text, convert images into ASCII/Braille, edit characters, and paint colored ANSI output.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="flex border-b border-(--color-border) mb-4 shrink-0">
     <button

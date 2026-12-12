@@ -565,13 +565,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-3 min-h-0">
-  <header>
-    <p class="text-sm text-(--color-text-muted)">
-      Postman-style HTTP client. Send any request method with custom headers, body, and auth. Save requests in collections (IndexedDB), import/export as JSON or cURL. Note: browser CORS will block some endpoints — see the
-      <a href="/network/cors/" class="underline">CORS Checker</a>.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col lg:flex-row gap-3 min-h-0">
     <!-- Left: history / collections -->
     <aside class="lg:w-72 flex flex-col gap-2 lg:min-h-0">

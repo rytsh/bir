@@ -163,12 +163,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      View your screen resolution, window size, pixel density, and display information. Resize window to see live updates.
-    </p>
-  </header>
-
   <!-- Actions -->
   <div class="flex gap-2 mb-4">
     <button

@@ -218,12 +218,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Test regular expressions with real-time matching, capture groups, and flags.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
     <!-- Left Panel: Pattern & Test String -->
     <div class="flex-1 flex flex-col min-w-0 gap-4">

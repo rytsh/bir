@@ -211,7 +211,7 @@
   }
 </script>
 
-<ToolWorkbench description="Connect to HID devices with WebHID: game controllers, macro pads, LED controllers, security keys, and custom firmware. See the device's collections and reports, watch input reports live, and send output and feature reports. Chrome, Edge, and other Chromium browsers on desktop.">
+<ToolWorkbench>
   {#if supported === false || !secure}
     <p class="wb-error">
       {#if !secure}WebHID needs a secure context. Open this page over HTTPS.{:else}WebHID is not available in this browser. Use desktop Chrome, Edge, or Opera. Firefox, Safari, and mobile browsers do not support it.{/if}

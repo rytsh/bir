@@ -3,7 +3,7 @@
   import CodeMirror from "svelte-codemirror-editor";
   import { javascript } from "@codemirror/lang-javascript";
   import { Prec } from "@codemirror/state";
-  import { EditorView, keymap } from "@codemirror/view";
+  import { keymap } from "@codemirror/view";
   import ToolWorkbench from "../ui/ToolWorkbench.svelte";
   import { createDarkModeObserver, createTheme, editorHeightExtension, getInitialDarkMode } from "../../lib/codemirror.js";
   import { EXAMPLES, buildSandboxDocument, prepareCode, type LogLevel, type PlaygroundMessage } from "../../lib/js-playground.ts";
@@ -24,7 +24,6 @@
   let showPreview = $state<boolean>(false);
   let isDark = $state<boolean>(getInitialDarkMode());
   let frame = $state<HTMLIFrameElement>();
-  let editorView: EditorView | undefined;
   let runId = "";
   let nextLogId = 0;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -34,7 +33,6 @@
     ...createTheme(isDark),
     editorHeightExtension,
     Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => { run(); return true; } }])),
-    EditorView.updateListener.of((update) => (editorView = update.view)),
   ]);
 
   function log(level: LogEntry["level"], text: string): void {
@@ -43,8 +41,6 @@
 
   function run(): void {
     if (!frame) return;
-    // The editor binding is debounced; read the latest text directly.
-    if (editorView) code = editorView.state.doc.toString();
     const prepared = prepareCode(code);
     logs = [];
     if (prepared.syntaxError) {
@@ -112,7 +108,7 @@
   }
 </script>
 
-<ToolWorkbench description="Write and run JavaScript in the browser with a console that shows logs, tables, errors, and the value of the last expression. Top-level await and imports from esm.sh work. Code runs in an isolated sandbox that cannot access this site or your data.">
+<ToolWorkbench>
   <div class="wb-toolbar">
     <button class="primary" onclick={run} title="Run (Ctrl+Enter)"><Play size={15} /> Run</button>
     {#if running}<button onclick={() => { stop(); log("system", "Stopped."); }}><Square size={14} /> Stop</button>{/if}
@@ -130,7 +126,7 @@
   <div class="layout">
     <section class="wb-panel editor-panel">
       <div class="wb-panel-heading"><span>Code</span><span class="wb-small wb-muted">Ctrl/⌘ + Enter to run · saved in this browser</span></div>
-      <div class="editor"><CodeMirror bind:value={code} {extensions} /></div>
+      <div class="editor"><CodeMirror bind:value={code} {extensions} nodebounce /></div>
     </section>
 
     <section class="wb-panel console-panel">

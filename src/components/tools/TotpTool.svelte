@@ -355,13 +355,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate and verify Time-based One-Time Passwords (TOTP) for two-factor
-      authentication.
-    </p>
-  </header>
-
   <div class="flex flex-col lg:flex-row gap-6">
     <!-- Left Column: Settings -->
     <div class="flex-1 flex flex-col gap-4">

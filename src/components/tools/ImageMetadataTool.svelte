@@ -988,12 +988,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      View and remove EXIF metadata from images. Supports JPEG, PNG, WebP, and GIF files.
-    </p>
-  </header>
-
   {#if !imageFile}
     <!-- Drop Zone -->
     <div

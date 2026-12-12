@@ -276,12 +276,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate secure random passwords with customizable options.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-4 flex flex-col gap-4">
     <!-- Format Selector -->

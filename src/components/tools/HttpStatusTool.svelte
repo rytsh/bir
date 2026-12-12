@@ -152,12 +152,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Complete reference of HTTP status codes with descriptions. Click a status code to copy.
-    </p>
-  </header>
-
   <!-- Filters -->
   <div class="flex flex-wrap gap-3 mb-4 pb-4 border-b border-(--color-border)">
     <input

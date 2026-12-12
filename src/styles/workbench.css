@@ -1,5 +1,4 @@
 .workbench { display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 100%; min-width: 0; color: var(--color-text); font-size: .875rem; }
-.workbench .wb-description { color: var(--color-text-muted); max-width: 78ch; line-height: 1.65; }
 .workbench .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .workbench .wb-spacer { flex: 1; }
 .workbench .wb-button, .workbench button:not(.wb-plain) { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 2.4rem; padding: .45rem .85rem; border: 1px solid var(--color-border); background: var(--color-bg-alt); color: var(--color-text); font-weight: 500; cursor: pointer; line-height: 1.35; }

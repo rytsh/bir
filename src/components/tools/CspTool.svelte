@@ -215,12 +215,6 @@
 {/snippet}
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Build a Content-Security-Policy visually from presets, analyze an existing policy for XSS bypasses and missing directives, and generate script hashes and nonces. Outputs ready-to-paste config for Nginx, Apache, Caddy, Express, Netlify, Vercel, and more.
-    </p>
-  </header>
-
   <div class="mb-4 p-1 bg-(--color-border) inline-flex gap-1 self-start">
     {#each tabs as tab (tab.id)}
       <button

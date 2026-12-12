@@ -925,13 +925,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate a new certificate chain or issue a server certificate using your existing root or intermediate CA.
-      All keys are generated client-side and never leave your browser.
-    </p>
-  </header>
-
   <!-- Global Settings -->
   <fieldset disabled={generating || importing || exporting} class="min-w-0 border-0 p-0 m-0">
   <div class="mb-4 p-4 bg-(--color-bg-alt) border border-(--color-border)">

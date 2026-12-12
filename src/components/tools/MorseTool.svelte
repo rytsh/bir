@@ -803,14 +803,6 @@
 {/if}
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert text to Morse code or decode Morse code to text. Use the play
-      button to hear the Morse code as audio tones or visualize it with screen flashes.
-      Use the listen feature to detect morse signals from your microphone.
-    </p>
-  </header>
-
   <!-- Mode Toggle -->
   <div class="mb-4 flex flex-wrap items-center gap-4">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">

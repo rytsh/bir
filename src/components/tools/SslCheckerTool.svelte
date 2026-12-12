@@ -318,12 +318,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Check SSL/TLS certificates, view certificate details, chain, and expiry information.
-    </p>
-  </header>
-
   <!-- Mode Toggle -->
   <div class="mb-4 flex gap-0 border border-(--color-border) w-fit">
     <button

@@ -437,12 +437,6 @@ LjguNo5Vr2ysEGUMGrs8OAGumFfrOQer
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Decode PEM or DER encoded X.509 certificates, certificate chains, CSRs (PKCS#10), and public keys. Shows subject, issuer, validity, SANs, extensions, fingerprints, and verifies chain signatures. Everything runs in your browser.
-    </p>
-  </header>
-
   <div class="mb-4">
     <div class="flex justify-between items-center mb-2">
       <label for="x509-input" class="text-xs tracking-wider text-(--color-text-light) font-medium">

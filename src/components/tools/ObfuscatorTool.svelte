@@ -273,13 +273,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Obfuscate text by replacing characters with symbols, random characters, or
-      applying transformations like ROT13 and leetspeak.
-    </p>
-  </header>
-
   <!-- Method Selection -->
   <div class="mb-4 flex flex-wrap gap-4 items-start">
     <div class="flex-1 min-w-[200px]">

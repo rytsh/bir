@@ -44,12 +44,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-5xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Decode ceramic and film capacitor markings (104, 4R7, 2n2, 2A104J) into pF / nF / µF with tolerance and voltage codes, or encode a capacitance into its 3-digit EIA code.
-    </p>
-  </header>
-
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
     <div>
       <label for="cap-code" class={labelClass}>Code → Value</label>

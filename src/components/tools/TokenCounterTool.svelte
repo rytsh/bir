@@ -127,7 +127,7 @@
   }
 </script>
 
-<ToolWorkbench description="Count the tokens in a prompt with the same tokenizers OpenAI models use, see how the text is split, check whether it fits a model's context window, and estimate the cost. Tokenizing runs in your browser; your text is not sent to any API.">
+<ToolWorkbench>
   <section class="wb-panel">
     <div class="wb-panel-heading">
       <label for="encoding">Tokenizer</label>

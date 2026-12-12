@@ -223,12 +223,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert documents between formats using Pandoc WASM. Runs entirely in your browser.
-    </p>
-  </header>
-
   <!-- Configuration bar -->
   <div class="mb-4 py-1 px-2 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex flex-wrap items-center gap-3">

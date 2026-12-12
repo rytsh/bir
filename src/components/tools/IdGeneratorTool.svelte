@@ -231,12 +231,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate UUIDs (v1, v3, v4, v5, v6, v7), convert between formats, create ULIDs, Nano IDs, CUID2s, and KSUIDs.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-1 flex flex-col gap-4">
     <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-end">

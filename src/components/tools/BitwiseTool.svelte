@@ -158,12 +158,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Perform bitwise operations (AND, OR, XOR, NOT, shifts) on numbers with visual bit representation.
-    </p>
-  </header>
-
   <!-- Settings -->
   <div class="mb-4 flex flex-wrap items-center gap-4">
     <div class="flex items-center gap-2">

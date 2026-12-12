@@ -221,12 +221,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-3 overflow-auto">
-  <header>
-    <p class="text-sm text-(--color-text-muted)">
-      Hash passwords with Argon2 (id, i, d) or scrypt — modern memory-hard KDFs. Defaults follow OWASP 2023 recommendations. All computation runs in WebAssembly in your browser.
-    </p>
-  </header>
-
   <!-- Algo + Mode + Profile -->
   <div class="flex flex-wrap gap-3 items-center bg-(--color-bg-alt) border border-(--color-border) p-3">
     <div>

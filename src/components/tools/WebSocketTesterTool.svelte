@@ -345,12 +345,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-3">
-  <header>
-    <p class="text-sm text-(--color-text-muted)">
-      Connect to any WebSocket endpoint, send/receive text or binary frames, and inspect the live log.
-    </p>
-  </header>
-
   <!-- Connection bar -->
   <div class="bg-(--color-bg-alt) border border-(--color-border) p-3 flex flex-col gap-3">
     <div class="flex flex-wrap gap-2 items-center">

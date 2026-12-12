@@ -167,7 +167,7 @@
 </script>
 
 <svelte:window onkeydown={shortcut} />
-<ToolWorkbench description="Pack images into a sprite atlas, or slice a regular sprite sheet into individual PNG frames. Preview the animation and export images with JSON and CSS metadata.">
+<ToolWorkbench>
   <div class="wb-toolbar" role="group" aria-label="Mode">
     <button aria-pressed={mode === "pack"} disabled={busy} onclick={() => { mode = "pack"; frameIndex = 0; error = ""; }}>Pack sprites → atlas</button>
     <button aria-pressed={mode === "slice"} disabled={busy} onclick={() => { mode = "slice"; frameIndex = 0; error = ""; }}>Slice sheet → frames</button>

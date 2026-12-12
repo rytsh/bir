@@ -269,13 +269,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate PGP key pairs, encrypt and decrypt messages, sign and verify signatures.
-      All operations run entirely in your browser using OpenPGP.js — nothing is sent to any server.
-    </p>
-  </header>
-
   <!-- Tabs -->
   <div class="mb-4 flex border-b border-(--color-border) overflow-x-auto">
     {#each tabs as tab}

@@ -110,12 +110,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Reveal hidden and confusing characters in text: zero-width spaces, BOM, bidirectional overrides (Trojan Source), homoglyphs, non-breaking spaces, smart quotes, and control characters. Shows code points, UTF-8/UTF-16 bytes, length metrics, and cleans or escapes the text.
-    </p>
-  </header>
-
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
     <div class="flex flex-col">
       <div class="flex justify-between items-center mb-2">

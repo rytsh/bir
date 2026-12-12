@@ -193,12 +193,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Check which versions satisfy a semver range (npm-compatible), explain ranges like ^ and ~, compare and sort versions, and compute the next major / minor / patch / prerelease version.
-    </p>
-  </header>
-
   <div class="mb-4 p-1 bg-(--color-border) inline-flex gap-1 self-start">
     {#each tabs as tab (tab.id)}
       <button

@@ -277,12 +277,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Escape or unescape text for various formats like JSON, HTML, URL, Regex, Shell, SQL, and CSV.
-    </p>
-  </header>
-
   <!-- Mode Toggle -->
   <div class="mb-4 flex flex-wrap gap-4 items-center">
     <div class="p-1 bg-(--color-border) inline-flex gap-1">

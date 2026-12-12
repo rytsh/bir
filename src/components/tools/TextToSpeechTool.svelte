@@ -125,7 +125,7 @@
   }
 </script>
 
-<ToolWorkbench description="Read text aloud with the voices built into your device and browser. Choose a language and voice, change speed and pitch, and follow along as each word is highlighted. No account or upload is needed; voices marked online may be processed by your browser vendor's speech service.">
+<ToolWorkbench>
   {#if supported === false}
     <p class="wb-error">Speech synthesis is not available in this browser.</p>
   {/if}

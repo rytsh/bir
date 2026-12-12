@@ -478,13 +478,6 @@
 </script>
 
 <div class="h-full min-h-0 flex flex-col">
-  <header class="mb-4 shrink-0">
-    <p class="text-sm text-(--color-text-muted)">
-      Inspect and transform text with various operations: sort lines, change
-      case, and more.
-    </p>
-  </header>
-
   <!-- Action Buttons -->
   <div class="mb-4 flex flex-wrap gap-2 shrink-0">
     <input

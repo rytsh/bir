@@ -101,12 +101,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-5xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Estimate battery life from capacity and current draw. Model duty-cycled devices (sleep / wake / transmit) to get the true average current, with capacity derating and self-discharge.
-    </p>
-  </header>
-
   <h2 class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-2">Battery</h2>
   <div class="flex flex-wrap gap-1.5 mb-3">
     {#each BATTERY_PRESETS as preset (preset.label)}

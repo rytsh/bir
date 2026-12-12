@@ -573,6 +573,8 @@ export const toolGuides: Record<string, ToolGuide> = {
       "Open an .xlsx, .csv, or .tsv file, or start a new workbook.",
       "Click a cell and type, press Enter or double-click to edit, and use the formula bar for long values and formulas.",
       "Select a range with Shift and the arrow keys or by dragging to see its sum and average.",
+      "Enter an address such as B12 to jump to a cell. In Find, press Enter to jump to the next match.",
+      "Use Ctrl/⌘+C or Ctrl/⌘+V to copy or paste a selection, and Delete to clear its contents.",
       "Download the result as XLSX, or the current sheet as CSV or JSON.",
     ],
     faq: [
@@ -739,6 +741,10 @@ export const toolGuides: Record<string, ToolGuide> = {
     ],
     faq: [
       {
+        question: "Can I recognize text in just part of an image?",
+        answer: "Choose Select area above the image, draw a rectangle, then choose Extract selection. Clear selection to return to full-image OCR.",
+      },
+      {
         question: "How do I copy text from a screenshot?",
         answer: "Take the screenshot, then press Ctrl+V (⌘V on Mac) on this page. The text is recognized automatically and can be copied with one click.",
       },
@@ -813,3 +819,29 @@ export const toolGuides: Record<string, ToolGuide> = {
 export function getToolGuide(toolId: string | undefined): ToolGuide | undefined {
   return toolId ? toolGuides[toolId] : undefined;
 }
+
+export const toolHelpNotes: Record<string, string> = {
+  "assistant": "Local modes run in your browser. Cloud endpoint mode sends your input to the selected provider.",
+  "browser-info": "Scan results are collected locally and stay in this page.",
+  "chronometer": "Press Space to start or stop, L to record a lap, and R to reset.",
+  "dead-pixel-tester": "Use Left/Right to cycle colors, Up/Down to cycle patterns, or Space to advance. On touch devices, double-tap to exit full screen.",
+  "dice-roller": "Click a die to change its colors.",
+  "emoji-picker": "Click an emoji to copy it. Search in English or Turkish. Newer emojis may need an updated operating system or emoji font.",
+  "hash-generator": "To verify a checksum, enter the expected hash. HMAC mode supports MD5, SHA-1, and SHA-2.",
+  "hex-viewer": "Hover to highlight bytes. Use Compare mode to highlight differences between two files.",
+  "http-client": "The browser's CORS policy can block requests to some endpoints.",
+  "http-status": "Click a status code to copy it.",
+  "image-resizer": "Drag to move a layer; use its handles to resize, holding Shift to keep its proportions. Use arrow keys to nudge, Esc to deselect, Delete to remove, and Ctrl/⌘+Z to undo.",
+  "input-tester": "On the Keyboard tab, press a key to inspect its event properties. On the Gamepad tab, connect a controller and press buttons or move its sticks.",
+  "matrix-calculator": "Cells accept expressions such as 1/3 and sqrt(2).",
+  "meme-generator": "Click text on the canvas to select it, drag it to reposition it, and edit it in the controls.",
+  "morse": "Use Play to hear the code or see it as screen flashes. Use Listen to detect signals from the microphone.",
+  "multi-touch-tester": "Touch the test area with multiple fingers to see how many points the device detects at once.",
+  "ohms-law": "The two most recently edited fields are used as inputs. Values accept SI notation such as 4.7k, 20m, and 100µ.",
+  "port-reference": "Click a port number to copy it.",
+  "screen-resolution": "Resize the window to see the viewport measurements update live.",
+  "serial-terminal": "Data travels directly between this browser and the selected device.",
+  "sqlite-studio": "Changes affect only the in-memory copy. Export the database to keep them.",
+  "team-splitter": "Enter participants as name | weight to balance teams by skill.",
+  "translate": "Text translation runs locally after the model files download. Voice input requires an internet connection.",
+};

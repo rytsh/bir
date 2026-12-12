@@ -626,12 +626,6 @@
 </script>
 
 <div class="h-full min-h-0 flex flex-col">
-  <header class="shrink-0 mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Inspect local or remote font files, including icon fonts that store glyphs in Unicode Private Use ranges.
-    </p>
-  </header>
-
   <input
     type="file"
     accept=".ttf,.otf,.ttc,.woff,.woff2"

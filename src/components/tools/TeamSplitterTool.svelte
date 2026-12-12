@@ -385,12 +385,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Split a list of participants into balanced random teams. Use <code class="px-1 bg-(--color-bg-alt)">name | weight</code> for skill weighting.
-    </p>
-  </header>
-
   <div class="flex-1 flex flex-col lg:flex-row gap-4 min-h-0">
     <!-- Left: configuration -->
     <div class="lg:w-96 flex flex-col gap-3 overflow-auto">

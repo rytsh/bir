@@ -83,12 +83,6 @@
 </script>
 
 <div class="h-full flex flex-col max-w-4xl">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Enter any two of voltage, current, resistance, or power to calculate the other two. Accepts SI prefixes like 4.7k, 20m, 100µ, and 4k7. The two most recently edited fields are used as inputs.
-    </p>
-  </header>
-
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
     {#each QUANTITIES as quantity (quantity.id)}
       {@const computed = isComputed(quantity.id)}

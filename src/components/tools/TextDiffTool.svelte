@@ -204,12 +204,6 @@
 </script>
 
 <div class="h-full flex flex-col overflow-hidden">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Compare two texts or normalized JSON documents and see the differences highlighted.
-    </p>
-  </header>
-
   <!-- Config Toggle -->
   <div class="mb-4 flex flex-wrap items-center gap-6">
     <label class="flex items-center gap-2 cursor-pointer">

@@ -100,7 +100,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<ToolWorkbench description="Test your reaction time: wait for the box to turn green, or for a beep, then click or press Space as fast as you can. Five rounds give an average, median, and best time. Displays, mice, and Bluetooth audio add their own delay, so compare results on the same setup.">
+<ToolWorkbench>
   <div class="wb-toolbar" role="group" aria-label="Signal">
     <button aria-pressed={mode === "visual"} onclick={() => { mode = "visual"; reset(); }}>Visual</button>
     <button aria-pressed={mode === "audio"} onclick={() => { mode = "audio"; reset(); }}>Sound</button>

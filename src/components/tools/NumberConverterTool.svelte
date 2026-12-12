@@ -297,13 +297,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert numbers between different bases (binary, octal, decimal, hex, custom)
-      and Roman numerals. Supports large numbers with BigInt.
-    </p>
-  </header>
-
   <!-- Configuration -->
   <div class="mb-4 py-2 px-3 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex flex-wrap items-center gap-4">

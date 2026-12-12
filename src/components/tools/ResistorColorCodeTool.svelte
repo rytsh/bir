@@ -245,12 +245,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Pick color bands to read the resistance, or type a value to see the bands. Both sides stay in sync. Supports 4-band and 5-band resistors with tolerance.
-    </p>
-  </header>
-
   <!-- Band count toggle -->
   <div class="mb-4 py-2 px-3 bg-(--color-bg-alt) border border-(--color-border) flex flex-wrap items-center gap-4">
     <div class="flex items-center gap-2">

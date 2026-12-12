@@ -621,7 +621,6 @@
         <strong class="truncate text-sm text-(--color-text)">{deviceLabel}</strong>
         {#if connected}<span class="text-xs tabular-nums text-(--color-text-muted)">{baudRate.toLocaleString()} baud · {dataBits}{parity === "none" ? "N" : parity === "even" ? "E" : "O"}{stopBits}</span>{/if}
       </div>
-      <p class="mt-1 text-xs text-(--color-text-muted)">Data travels directly between this browser and the selected device. Nothing is uploaded.</p>
     </div>
 
     <div class="flex flex-wrap gap-2">

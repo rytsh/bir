@@ -794,13 +794,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Spin the wheel to pick random winners. Add prizes to award from biggest to
-      smallest.
-    </p>
-  </header>
-
   <!-- Top: Names and Prizes side by side -->
   <div class="flex flex-col sm:flex-row gap-4 mb-4">
     <!-- Names Input -->

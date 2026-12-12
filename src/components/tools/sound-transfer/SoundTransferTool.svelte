@@ -1200,13 +1200,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Transfer data between devices using sound. Chat with nearby devices or send files.
-      Uses ggwave for cross-platform compatibility.
-    </p>
-  </header>
-
   <!-- Error State -->
   {#if initError}
     <div class="p-4 bg-red-500/10 border border-red-500/30 text-red-500 text-sm mb-4">

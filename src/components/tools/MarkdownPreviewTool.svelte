@@ -313,12 +313,6 @@ sequenceDiagram
 
 <div class="relative h-full min-h-0 overflow-hidden">
   <div class="absolute inset-0 flex flex-col">
-  <header class="shrink-0 mb-3">
-    <p class="text-sm text-(--color-text-muted)">
-      Live Comark markdown editor with GitHub Flavored Markdown, Mermaid diagrams, syntax-highlighted code blocks, and KaTeX math.
-    </p>
-  </header>
-
   <!-- Toolbar -->
   <div class="shrink-0 flex items-center gap-2 mb-3 flex-wrap">
     <button

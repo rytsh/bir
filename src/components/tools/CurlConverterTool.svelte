@@ -78,7 +78,7 @@
   }
 </script>
 
-<ToolWorkbench description="Convert a cURL command into code for fetch, axios, Python requests, Go, Rust, PHP, Java, C#, PowerShell, and more. Copy a request from your browser's DevTools with Copy as cURL, paste it here, and pick a language. Conversion runs in your browser and no request is sent.">
+<ToolWorkbench>
   <section class="wb-panel">
     <div class="wb-panel-heading">
       <span>cURL command</span>

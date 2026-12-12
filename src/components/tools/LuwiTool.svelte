@@ -199,12 +199,6 @@
 
 <div class="h-full flex flex-col gap-4">
   <!-- Header -->
-  <header>
-    <p class="text-sm text-(--color-text-muted)">
-      Parse text files using custom Lua scripts powered by WebAssembly. Define flexible parsing rules with tag-based filtering.
-    </p>
-  </header>
-
   <!-- WASM Loading/Error -->
   {#if wasmError}
     <div class="p-3 bg-(--color-error-bg) border border-(--color-error-border) text-(--color-error-text) text-sm">

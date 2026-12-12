@@ -317,12 +317,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-4">
-  <header class="flex-none">
-    <p class="text-(--color-text-muted) text-sm">
-      Estimate your internet connection speed by measuring latency, download, and upload throughput using Cloudflare's speed test endpoints.
-    </p>
-  </header>
-
   {#if error}
     <div class="flex-none p-3 bg-(--color-error-bg) border border-(--color-error-border) text-(--color-error-text) text-sm">
       {error}

@@ -135,12 +135,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Check if a URL has CORS (Cross-Origin Resource Sharing) enabled and view its CORS headers.
-    </p>
-  </header>
-
   <!-- Input Section -->
   <div class="mb-4 p-4 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex justify-between items-center mb-3">

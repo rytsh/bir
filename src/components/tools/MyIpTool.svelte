@@ -128,12 +128,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Display your public IP address as seen by external servers.
-    </p>
-  </header>
-
   <!-- Main Content -->
   <div class="flex-1 flex flex-col gap-2">
     <!-- IP Display Card -->

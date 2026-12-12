@@ -162,12 +162,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      ASCII character reference table with decimal, hex, octal, and binary codes.
-    </p>
-  </header>
-
   <!-- Options -->
   <div class="flex flex-wrap gap-3 items-center mb-4">
     <label class="flex items-center gap-2 text-sm text-(--color-text-muted) cursor-pointer">

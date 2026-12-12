@@ -399,18 +399,6 @@
 </script>
 
 <div class="h-full flex flex-col gap-2">
-    <header>
-        <p class="text-sm text-(--color-text-muted)">
-            Translate locally with dedicated Turkish → English or multilingual AI models.
-            Text stays in your browser; model files download from Hugging Face on first use.
-            {#if speechSupported}
-                <span class="text-yellow-600 dark:text-yellow-500"
-                    >(Voice input requires internet)</span
-                >
-            {/if}
-        </p>
-    </header>
-
     {#if errorMessage}
         <div
             class="p-3 border border-red-500 bg-red-500/10 text-red-500 text-sm"

@@ -850,10 +850,7 @@
 <div class="flex h-full flex-col pb-8 text-(--color-text)">
   <header class="mb-5 flex flex-col gap-4 border-b border-(--color-border) pb-5 sm:flex-row sm:items-end sm:justify-between">
     <div class="max-w-3xl">
-      <p class="text-sm leading-6 text-(--color-text-muted)">
-        Inspect the hardware and system details your browser can safely report. Results are collected locally and never leave this page.
-      </p>
-      <p class="mt-1 text-xs text-(--color-text-muted)">
+      <p class="text-xs text-(--color-text-muted)">
         {#if isScanning}
           Reading slower hardware details…
         {:else if lastUpdated}

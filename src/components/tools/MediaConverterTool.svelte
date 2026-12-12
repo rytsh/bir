@@ -1217,12 +1217,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert images, videos, and audio files between formats. Runs entirely in your browser using ImageMagick and FFmpeg WASM.
-    </p>
-  </header>
-
   {#if error}
     <div class="mb-4 p-3 bg-(--color-error-bg) border border-(--color-error-border) text-(--color-error-text) text-sm">
       {error}

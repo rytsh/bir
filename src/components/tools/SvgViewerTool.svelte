@@ -952,12 +952,6 @@ export default SvgComponent;`;
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-3">
-    <p class="text-sm text-(--color-text-muted)">
-      View, edit, transform, optimize, and convert SVG images. Export to PNG, JPG, ICO, Data URI, React JSX, and React Native.
-    </p>
-  </header>
-
   <!-- Toolbar -->
   <div class="mb-3 py-1.5 px-2 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex flex-wrap items-center gap-1.5">

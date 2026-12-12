@@ -253,12 +253,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate robots.txt with presets (including blocking AI crawlers), validate an existing file, and test which URLs each crawler can access using Google's RFC 9309 matching rules (longest match wins, * and $ wildcards).
-    </p>
-  </header>
-
   <div class="mb-4 p-1 bg-(--color-border) inline-flex gap-1 self-start">
     {#each [{ id: "build", label: "Generator" }, { id: "test", label: "Validate & Test" }] as tab (tab.id)}
       <button

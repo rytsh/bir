@@ -140,7 +140,7 @@
   }
 </script>
 
-<ToolWorkbench description="Read and write NFC tags with Web NFC. See each tag's serial number and NDEF records (URLs, text, MIME data, smart posters) as text and hex, and write a URL, text, Wi-Fi details, or JSON to a tag. Chrome on Android only.">
+<ToolWorkbench>
   {#if supported === false || !secure}
     <p class="wb-error">
       {#if !secure}Web NFC needs a secure context. Open this page over HTTPS.{:else}Web NFC is only available in Chrome on Android with NFC hardware. Desktop browsers, iPhones, and other Android browsers do not support it.{/if}

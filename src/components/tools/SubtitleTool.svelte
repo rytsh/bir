@@ -976,12 +976,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Edit and convert subtitle files (SRT, WebVTT, ASS) with a synced video preview, visual timeline, time sync, and format conversion.
-    </p>
-  </header>
-
   <!-- Hidden file input -->
   <input
     type="file"

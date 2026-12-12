@@ -133,12 +133,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Convert images to Base64 data URIs or decode Base64 strings back to images.
-    </p>
-  </header>
-
   <!-- Mode Selection -->
   <div class="mb-4 flex gap-2">
     <button

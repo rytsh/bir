@@ -206,12 +206,6 @@
 </script>
 
 <div class="h-full flex flex-col">
-  <header class="mb-4">
-    <p class="text-sm text-(--color-text-muted)">
-      Generate RSA public and private key pairs in PKCS#8 format.
-    </p>
-  </header>
-
   <!-- Controls -->
   <div class="mb-4 flex flex-wrap items-center gap-4">
     <div class="flex items-center gap-2">
