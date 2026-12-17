@@ -1,8 +1,32 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import ToolsIndex from "../components/ToolsIndex.svelte";
+import ToolHelp from "../components/ToolHelp.astro";
+import type { ToolGuide } from "../data/toolGuides.ts";
 
 const feedbackEnabled = import.meta.env.PUBLIC_DISABLE_FEEDBACK !== "true";
+
+const about: ToolGuide = {
+  title: "About 1.tools",
+  intro:
+    "1.tools is a free, open-source collection of browser-based developer tools. Inspect a Git patch, open a HAR network recording, view a 3D model, convert data, and much more. Most tools process your files right in the browser, without an account.",
+  steps: [
+    "Search tools by name, description, or category, or press Ctrl+K anywhere to open the command palette.",
+    "Use the star button to pin tools to Favorites; recently used tools appear at the top.",
+    "Open a tool and press the ? button in the top bar for its own guide.",
+  ],
+  faq: [
+    {
+      question: "Are my files uploaded?",
+      answer:
+        "Most tools run entirely in your browser and never upload your input. Tools marked with the globe icon (such as DNS, WHOIS, or SSL checks) call a small backend API because browsers cannot do those lookups themselves.",
+    },
+    {
+      question: "Do I need an account?",
+      answer: "No. Every tool is free to use without signing up.",
+    },
+  ],
+};
 
 const website = {
   "@context": "https://schema.org",
@@ -17,6 +41,8 @@ const website = {
   description="Free, open-source developer tools for working with text, code, files, and networks. Inspect Git patches and HAR files, view 3D models, and convert data in your browser."
   currentPath="/"
 >
+  <h1 slot="navbar-title">Collection of Tools</h1>
+
   {feedbackEnabled && (
     <a
       slot="navbar-actions"
@@ -40,6 +66,8 @@ const website = {
       <span class="hidden sm:inline text-sm">Send Feedback</span>
     </a>
   )}
+
+  <ToolHelp slot="navbar-actions" name="1.tools" description={about.intro} guide={about} />
 
   <!-- Structured Data -->
   <script

@@ -157,14 +157,6 @@
 </script>
 
 <div>
-  <header>
-    <h1 class="text-xl font-semibold">Browser-based developer tools</h1>
-    <p class="text-(--color-text-muted) text-sm">
-      Inspect a <a class="underline" href="/text/git-patch/">Git patch</a>, open a <a class="underline" href="/network/har/">HAR network recording</a>, or view a <a class="underline" href="/graphics/3d-viewer/">3D model</a>. These tools process your files in the browser, without an account.
-    </p>
-    <hr class="border-(--color-border) my-2" />
-  </header>
-
   <!-- Search and Filter Controls -->
   <div class="mb-3 px-3 py-1 border border-(--color-border) bg-(--color-bg-alt)">
     <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
