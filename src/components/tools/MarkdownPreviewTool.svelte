@@ -19,6 +19,7 @@
   let previewHtml = $state("");
   let editorContainer = $state<HTMLDivElement | undefined>(undefined);
   let previewContainer = $state<HTMLDivElement | undefined>(undefined);
+  let mermaidRenderContainer = $state<HTMLDivElement | undefined>(undefined);
   let editor = $state<EditorView | undefined>(undefined);
   let renderTimer = $state<ReturnType<typeof setTimeout> | undefined>(undefined);
   let darkModeCleanup: DarkModeCleanup | undefined;
@@ -201,7 +202,8 @@ sequenceDiagram
         const id = `mermaid-${Date.now()}-${i}`;
 
         try {
-          const { svg } = await mermaid.render(id, graphDefinition);
+          // Render off-screen inside the component; without a container mermaid appends a temp node to <body>, which shifts the page layout.
+          const { svg } = await mermaid.render(id, graphDefinition, mermaidRenderContainer);
           const wrapper = document.createElement("div");
           wrapper.className = "mermaid-diagram";
           wrapper.innerHTML = svg;
@@ -415,6 +417,11 @@ sequenceDiagram
     </div>
   </div>
   </div>
+  <div
+    bind:this={mermaidRenderContainer}
+    class="absolute top-0 left-0 w-full invisible pointer-events-none overflow-hidden h-0"
+    aria-hidden="true"
+  ></div>
 </div>
 
 <style>

@@ -230,6 +230,7 @@ console.log("Code blocks are highlighted");
   let isDark = $state(getInitialDarkMode());
   let editorContainer = $state<HTMLDivElement | undefined>(undefined);
   let previewContainer = $state<HTMLDivElement | undefined>(undefined);
+  let mermaidRenderContainer = $state<HTMLDivElement | undefined>(undefined);
   let editor = $state<EditorView | undefined>(undefined);
   let previewHtml = $state("");
   let fileInput: HTMLInputElement;
@@ -1308,7 +1309,8 @@ console.log("Code blocks are highlighted");
         const graphDefinition = codeEl.textContent || "";
         const id = `notepad-mermaid-${Date.now()}-${i}`;
         try {
-          const { svg } = await mermaid.render(id, graphDefinition);
+          // Render off-screen inside the component; without a container mermaid appends a temp node to <body>, which shifts the page layout.
+          const { svg } = await mermaid.render(id, graphDefinition, mermaidRenderContainer);
           const wrapper = document.createElement("div");
           wrapper.className = "mermaid-diagram";
           wrapper.innerHTML = svg;
@@ -2332,6 +2334,11 @@ console.log("Code blocks are highlighted");
       {/if}
     </div>
   {/if}
+  <div
+    bind:this={mermaidRenderContainer}
+    class="absolute top-0 left-0 w-full invisible pointer-events-none overflow-hidden h-0"
+    aria-hidden="true"
+  ></div>
 </div>
 
 <style>

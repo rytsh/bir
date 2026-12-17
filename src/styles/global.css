@@ -172,11 +172,6 @@ html.theme-changing *::after {
   transition: none !important;
 }
 
-/* Prevent flash of unstyled content during initialization */
-html.loading {
-  visibility: hidden;
-}
-
 html,
 body {
   height: 100%;

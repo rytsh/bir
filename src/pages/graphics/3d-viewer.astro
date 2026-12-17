@@ -9,4 +9,9 @@ const tool = getToolByPath("/graphics/3d-viewer");
 <Layout title="3D Viewer - Open glTF, FBX, OBJ, STL, STEP and IFC Online" description={tool?.description} keywords={tool?.keywords} currentPath="/graphics/3d-viewer">
   <h1 slot="navbar-title">3D Viewer</h1>
   <ModelViewerTool client:only="svelte" />
+  <section class="mt-6 border-t border-(--color-border) pt-3 pb-2 text-sm leading-relaxed" aria-labelledby="model-file-guide">
+    <h2 id="model-file-guide" class="font-semibold">Opening 3D models with textures</h2>
+    <p class="mt-1 text-(--color-text-muted)">A GLB usually contains the model and its textures in one file. For a glTF model with external assets, select the <code>.gltf</code>, <code>.bin</code>, and texture images together. For OBJ, include the <code>.mtl</code> file and the images it references. If the preview has no textures, check the missing-files list and reopen the model with those files.</p>
+    <p class="mt-2 text-(--color-text-muted)">To convert a STEP model to STL, open the STEP file and choose STL under Export. The result contains triangles; CAD surfaces and assembly data are not preserved as editable CAD objects.</p>
+  </section>
 </Layout>

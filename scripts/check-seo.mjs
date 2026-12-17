@@ -24,6 +24,10 @@ const files = await collectFiles(output);
 const htmlFiles = files.filter((file) => file.endsWith(".html"));
 const indexableURLs = new Set();
 const toolPaths = new Set(getAllTools().map((tool) => tool.path));
+for (const file of files.filter((path) => path.endsWith(".css"))) {
+  const css = await readFile(file, "utf8");
+  assert.doesNotMatch(css, /html\.loading\s*\{[^}]*(?:visibility:\s*hidden|display:\s*none)/, `${relative(output, file)}: content hidden until JS runs`);
+}
 
 for (const file of htmlFiles) {
   const name = relative(output, file);
@@ -42,8 +46,14 @@ for (const file of htmlFiles) {
   const canonical = links.filter((item) => item.rel === "canonical");
   const route = name === "index.html" ? "/" : `/${name.replace(/index\.html$/, "")}`;
   if (toolPaths.has(route)) {
+    assert.equal([...html.matchAll(/<h1(?:\s[^>]*)?>/g)].length, 1, `${name}: expected one static H1`);
     assert.match(html, /<button[^>]+\bdata-tool-help-open\b/, `${name}: missing tool help button`);
     assert.match(html, /<dialog[^>]+\bid="tool-help"/, `${name}: missing tool help content`);
+  }
+  if (route === "/") {
+    const schema = [...html.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)]
+      .map(([, json]) => JSON.parse(json));
+    assert.ok(schema.some((item) => item["@type"] === "WebSite" && item.name === "1.tools" && item.url === `${site}/`), "homepage is missing WebSite site-name data");
   }
   assert.equal(canonical.length, 1, `${name}: expected exactly one canonical`);
   assert.equal(canonical[0].href, `${site}${route}`, `${name}: canonical mismatch`);

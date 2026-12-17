@@ -1,40 +1,20 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import ToolsIndex from "../components/ToolsIndex.svelte";
-import { categories } from "../data/tools";
 
 const feedbackEnabled = import.meta.env.PUBLIC_DISABLE_FEEDBACK !== "true";
 
-// Structured data for homepage
-const structuredData = {
+const website = {
   "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Tools",
-  description:
-    "A collection of open-source developer tools for everyday tasks - encoders, decoders, generators, converters, and more.",
-  url: "https://1.tools",
-  applicationCategory: "DeveloperApplication",
-  operatingSystem: "Web Browser",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-  creator: {
-    "@type": "Organization",
-    name: "Tools",
-  },
-  featureList: categories
-    .flatMap((cat) =>
-      cat.tools.map((tool) => `${tool.name}: ${tool.description}`),
-    )
-    .join("; "),
+  "@type": "WebSite",
+  name: "1.tools",
+  url: Astro.site?.href,
 };
 ---
 
 <Layout
-  title=""
-  description="A collection of open-source developer tools for everyday tasks - encoders, decoders, generators, converters, and more."
+  title="Free Browser-Based Developer Tools | 1.tools"
+  description="Free, open-source developer tools for working with text, code, files, and networks. Inspect Git patches and HAR files, view 3D models, and convert data in your browser."
   currentPath="/"
 >
   {feedbackEnabled && (
@@ -64,7 +44,7 @@ const structuredData = {
   <!-- Structured Data -->
   <script
     type="application/ld+json"
-    set:html={JSON.stringify(structuredData)}
+    set:html={JSON.stringify(website)}
   />
 
   <ToolsIndex client:load />

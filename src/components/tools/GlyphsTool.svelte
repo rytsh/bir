@@ -13,7 +13,19 @@
     end: number;
   }
 
+  interface ExampleFont {
+    id: string;
+    name: string;
+    group: string;
+    url: string;
+    size: string;
+    preview?: string;
+    block?: string;
+  }
+
   type CopyMode = "char" | "codePoint" | "html" | "css";
+
+  const DEFAULT_PREVIEW_TEXT = "The quick brown fox jumps over 13 lazy dogs. ğüşiöç ĞÜŞİÖÇ 0123456789";
 
   let fontName = $state("Custom Font");
   let fontFormat = $state("");
@@ -30,14 +42,123 @@
   let showPrivateUse = $state(true);
   let copyMode = $state<CopyMode>("char");
   let glyphSize = $state(32);
-  let previewText = $state("The quick brown fox jumps over 13 lazy dogs. ğüşiöç ĞÜŞİÖÇ 0123456789");
+  let previewText = $state(DEFAULT_PREVIEW_TEXT);
   let selectedGlyph = $state<Glyph | null>(null);
 
   let fileInput: HTMLInputElement;
 
-  const NOTO_EMOJI_URL = "https://cdn.jsdelivr.net/gh/googlefonts/noto-emoji@main/fonts/NotoColorEmoji.ttf";
-  const NOTO_OLD_TURKIC_CSS_URL = "https://fonts.googleapis.com/css2?family=Noto+Sans+Old+Turkic";
-  const OLD_TURKIC_SAMPLE = "𐱅𐰇𐰼𐰜";
+  let selectedExample = $state("");
+
+  const GOOGLE_FONTS_CDN = "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl";
+
+  const EXAMPLE_FONTS: ExampleFont[] = [
+    {
+      id: "noto-color-emoji",
+      name: "Noto Color Emoji",
+      group: "Emoji",
+      url: "https://cdn.jsdelivr.net/gh/googlefonts/noto-emoji@main/2D/fonts/NotoColorEmoji.ttf",
+      size: "10 MB",
+      preview: "😀 🚀 🎉 ❤️ 👍 🐱 🍕 🇹🇷",
+      block: "Emoticons",
+    },
+    {
+      id: "noto-emoji",
+      name: "Noto Emoji (monochrome)",
+      group: "Emoji",
+      url: `${GOOGLE_FONTS_CDN}/notoemoji/NotoEmoji%5Bwght%5D.ttf`,
+      size: "2 MB",
+      preview: "😀 🚀 🎉 ❤ 👍 🐱 🍕",
+      block: "Emoticons",
+    },
+    {
+      id: "font-awesome-solid",
+      name: "Font Awesome Solid",
+      group: "Icon fonts",
+      url: "https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/webfonts/fa-solid-900.ttf",
+      size: "420 KB",
+      preview: "\uf015 \uf007 \uf0e0 \uf013 \uf004 \uf002",
+      block: "Private Use Area",
+    },
+    {
+      id: "font-awesome-brands",
+      name: "Font Awesome Brands",
+      group: "Icon fonts",
+      url: "https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/webfonts/fa-brands-400.ttf",
+      size: "210 KB",
+      preview: "\uf09b \uf099 \uf16d \uf167 \uf3b8",
+      block: "Private Use Area",
+    },
+    {
+      id: "material-design-icons",
+      name: "Material Design Icons",
+      group: "Icon fonts",
+      url: "https://cdn.jsdelivr.net/npm/@mdi/font@7/fonts/materialdesignicons-webfont.ttf",
+      size: "1.3 MB",
+      preview: "\u{F02DC} \u{F0004} \u{F01EE} \u{F0493} \u{F0349}",
+      block: "Supplementary Private Use-A",
+    },
+    {
+      id: "noto-sans-old-turkic",
+      name: "Noto Sans Old Turkic",
+      group: "Scripts",
+      url: `${GOOGLE_FONTS_CDN}/notosansoldturkic/NotoSansOldTurkic-Regular.ttf`,
+      size: "55 KB",
+      preview: "𐱅𐰇𐰼𐰜",
+      block: "Old Turkic",
+    },
+    {
+      id: "noto-sans-runic",
+      name: "Noto Sans Runic",
+      group: "Scripts",
+      url: `${GOOGLE_FONTS_CDN}/notosansrunic/NotoSansRunic-Regular.ttf`,
+      size: "55 KB",
+      preview: "ᚠᚢᚦᚨᚱᚲ ᚷᚹᚺᚾᛁᛃ",
+      block: "Runic",
+    },
+    {
+      id: "noto-sans-egyptian-hieroglyphs",
+      name: "Noto Sans Egyptian Hieroglyphs",
+      group: "Scripts",
+      url: `${GOOGLE_FONTS_CDN}/notosansegyptianhieroglyphs/NotoSansEgyptianHieroglyphs-Regular.ttf`,
+      size: "1 MB",
+      preview: "𓀀 𓁐 𓂀 𓃰 𓆣 𓋹",
+      block: "Egyptian Hieroglyphs",
+    },
+    {
+      id: "noto-sans-symbols-2",
+      name: "Noto Sans Symbols 2",
+      group: "Symbols",
+      url: `${GOOGLE_FONTS_CDN}/notosanssymbols2/NotoSansSymbols2-Regular.ttf`,
+      size: "1.2 MB",
+      preview: "♔♕♖♗♘♙ ⚀⚁⚂ ☀☁☂",
+    },
+    {
+      id: "noto-sans-math",
+      name: "Noto Sans Math",
+      group: "Symbols",
+      url: `${GOOGLE_FONTS_CDN}/notosansmath/NotoSansMath-Regular.ttf`,
+      size: "1 MB",
+      preview: "∀x ∈ ℝ: ∫₀^∞ e^{-x²} dx = √π / 2 𝔸𝔹ℂ",
+      block: "Mathematical Operators",
+    },
+    {
+      id: "inter",
+      name: "Inter",
+      group: "Text",
+      url: `${GOOGLE_FONTS_CDN}/inter/Inter%5Bopsz,wght%5D.ttf`,
+      size: "860 KB",
+    },
+    {
+      id: "jetbrains-mono",
+      name: "JetBrains Mono",
+      group: "Text",
+      url: `${GOOGLE_FONTS_CDN}/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf`,
+      size: "185 KB",
+      preview: "const fn = (x) => x !== 0 && x <= 10; ═╬═ ░▒▓",
+    },
+  ];
+
+  const exampleGroups = Array.from(new Set(EXAMPLE_FONTS.map((example) => example.group)));
 
   const UNICODE_BLOCKS: UnicodeBlock[] = [
     { name: "Basic Latin", start: 0x0000, end: 0x007F },
@@ -56,6 +177,7 @@
     { name: "Thai", start: 0x0E00, end: 0x0E7F },
     { name: "Georgian", start: 0x10A0, end: 0x10FF },
     { name: "Hangul Jamo", start: 0x1100, end: 0x11FF },
+    { name: "Runic", start: 0x16A0, end: 0x16FF },
     { name: "Latin Extended Additional", start: 0x1E00, end: 0x1EFF },
     { name: "General Punctuation", start: 0x2000, end: 0x206F },
     { name: "Currency Symbols", start: 0x20A0, end: 0x20CF },
@@ -79,6 +201,7 @@
     { name: "Arabic Presentation Forms-A", start: 0xFB50, end: 0xFDFF },
     { name: "Arabic Presentation Forms-B", start: 0xFE70, end: 0xFEFF },
     { name: "Old Turkic", start: 0x10C00, end: 0x10C4F },
+    { name: "Egyptian Hieroglyphs", start: 0x13000, end: 0x1342F },
     { name: "Symbols and Pictographs", start: 0x1F300, end: 0x1F5FF },
     { name: "Emoticons", start: 0x1F600, end: 0x1F64F },
     { name: "Transport and Map Symbols", start: 0x1F680, end: 0x1F6FF },
@@ -482,7 +605,7 @@
     }
   };
 
-  const loadFontFromUrl = async (url: string, name: string, nextPreviewText = "") => {
+  const loadFontFromUrl = async (url: string, name: string, nextPreviewText = "", nextBlock = "") => {
     loading = true;
     resetLoadedFontState();
 
@@ -527,8 +650,8 @@
       fileDetails = `${fontFormat} · ${formatBytes(buffer.byteLength)}`;
       glyphs = await extractGlyphs(buffer, fontFamilyName);
       selectedGlyph = glyphs[0] || null;
-      if (nextPreviewText) previewText = nextPreviewText;
-      if (availableBlocks.includes("Old Turkic")) selectedBlock = "Old Turkic";
+      previewText = nextPreviewText || DEFAULT_PREVIEW_TEXT;
+      if (nextBlock && availableBlocks.includes(nextBlock)) selectedBlock = nextBlock;
 
       if (glyphs.length === 0) {
         error = "No supported glyphs found in this font";
@@ -544,6 +667,7 @@
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) {
+      selectedExample = "";
       loadFontFromFile(file);
     }
     input.value = "";
@@ -580,12 +704,19 @@
     await handleCopyText(filteredGlyphs.map((glyph) => getCopyValue(glyph)).join(separator), "visible");
   };
 
+  const handleLoadExample = (id: string): void => {
+    const example = EXAMPLE_FONTS.find((item) => item.id === id);
+    if (!example) return;
+    loadFontFromUrl(example.url, example.name, example.preview, example.block);
+  };
+
   const handleLoadFromUrl = () => {
     if (!urlInput.trim()) {
       error = "Please enter a URL";
       return;
     }
     const url = urlInput.trim();
+    selectedExample = "";
     loadFontFromUrl(url, getNameFromUrl(url));
     showUrlInput = false;
     urlInput = "";
@@ -651,21 +782,21 @@
       From URL
     </button>
     
-    <button
-      onclick={() => loadFontFromUrl(NOTO_EMOJI_URL, "Noto Color Emoji")}
+    <select
+      bind:value={selectedExample}
+      onchange={() => handleLoadExample(selectedExample)}
       disabled={loading}
-      class="px-3 py-1.5 text-sm font-medium border border-(--color-border) text-(--color-text) hover:bg-(--color-border) transition-colors disabled:opacity-50"
+      class="px-3 py-1.5 text-sm border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) focus:outline-none focus:border-(--color-accent) disabled:opacity-50"
     >
-      Load Noto Emoji
-    </button>
-
-    <button
-      onclick={() => loadFontFromUrl(NOTO_OLD_TURKIC_CSS_URL, "Noto Sans Old Turkic", OLD_TURKIC_SAMPLE)}
-      disabled={loading}
-      class="px-3 py-1.5 text-sm font-medium border border-(--color-border) text-(--color-text) hover:bg-(--color-border) transition-colors disabled:opacity-50"
-    >
-      Load Old Turkic
-    </button>
+      <option value="" disabled>Examples...</option>
+      {#each exampleGroups as group}
+        <optgroup label={group}>
+          {#each EXAMPLE_FONTS.filter((example) => example.group === group) as example}
+            <option value={example.id}>{example.name} ({example.size})</option>
+          {/each}
+        </optgroup>
+      {/each}
+    </select>
 
     {#if glyphs.length > 0}
       <button

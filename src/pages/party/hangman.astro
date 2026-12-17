@@ -7,6 +7,6 @@ const tool = getToolByPath("/party/hangman");
 ---
 
 <Layout title="Hangman - Word Guessing Game" description={tool?.description} keywords={tool?.keywords} currentPath="/party/hangman">
-  <span slot="navbar-title">Hangman</span>
+  <h1 slot="navbar-title">Hangman</h1>
   <HangmanTool client:load />
 </Layout>

@@ -158,9 +158,9 @@
 
 <div>
   <header>
-    <h1 class="sr-only">Tools Collection</h1>
+    <h1 class="text-xl font-semibold">Browser-based developer tools</h1>
     <p class="text-(--color-text-muted) text-sm">
-      A collection of open-source useful tools for everyday tasks.
+      Inspect a <a class="underline" href="/text/git-patch/">Git patch</a>, open a <a class="underline" href="/network/har/">HAR network recording</a>, or view a <a class="underline" href="/graphics/3d-viewer/">3D model</a>. These tools process your files in the browser, without an account.
     </p>
     <hr class="border-(--color-border) my-2" />
   </header>

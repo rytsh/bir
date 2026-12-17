@@ -23,7 +23,7 @@ const { title, description, keywords, currentPath, fullBleed, noindex = false } 
 const currentTool = getToolByPath(currentPath || Astro.url.pathname);
 const gaId = import.meta.env.PUBLIC_GA_ID;
 
-const siteName = "1.tools - Collection of Useful Tools";
+const siteName = "1.tools";
 const defaultDescription =
   "A collection of open-source tools for everyday tasks - encoders, decoders, generators, converters, and more.";
 const defaultKeywords =
@@ -32,7 +32,7 @@ const toolGuide = getToolGuide(currentTool?.id);
 const metaDescription = description || currentTool?.description || defaultDescription;
 const metaKeywords = keywords || currentTool?.keywords || defaultKeywords;
 const baseTitle = toolGuide?.title || title;
-const pageTitle = baseTitle ? (baseTitle.includes("1.tools") ? baseTitle : `${baseTitle} | 1.tools`) : siteName;
+const pageTitle = baseTitle ? (baseTitle.includes(siteName) ? baseTitle : `${baseTitle} | ${siteName}`) : siteName;
 const canonicalURL = new URL(normalizePagePath(Astro.url.pathname), Astro.site);
 const structuredData =
   currentTool && !noindex
@@ -70,7 +70,7 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
 ---
 
 <!doctype html>
-<html lang="en" class="loading" transition:animate="none">
+<html lang="en" transition:animate="none">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -136,11 +136,7 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
         </script>
       </>
     )}
-    <!-- Set theme before paint, but keep server-rendered content visible without JS. -->
-    <style is:inline>
-      /* Disable transitions during initial load */
-      html.loading * { transition: none !important; }
-    </style>
+    <!-- Set theme before paint. -->
     <script is:inline>
       (function () {
         // Theme
@@ -173,9 +169,6 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
         } else {
           event.newDocument.documentElement.classList.remove("dark");
         }
-        // Remove loading class since we're doing client-side navigation
-        event.newDocument.documentElement.classList.remove("loading");
-
         // Sidebar state
         const isLargeScreen = window.innerWidth >= 1024;
         const isCollapsed = localStorage.getItem("sidebar-collapsed") === "true";
@@ -250,8 +243,6 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
           if (isLarge && isCollapsed) {
             sb.classList.add("sidebar-collapsed");
           }
-          // Show page now that sidebar state is correct
-          document.documentElement.classList.remove("loading");
         })();
       </script>
 
@@ -295,7 +286,7 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
             </svg>
           </button>
           <span class="min-w-0 flex-1 px-2 text-base tracking-tight">
-            <slot name="navbar-title">Collection of Tools</slot>
+            <slot name="navbar-title">{currentTool ? <h1>{currentTool.name}</h1> : "Collection of Tools"}</slot>
           </span>
           <div class="flex min-w-0 shrink-0 items-center gap-1">
             <button
@@ -324,7 +315,7 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
           </div>
         </header>
         <!-- Main Content -->
-        <main class:list={["flex-1 min-w-0 w-full mx-auto lg:overflow-auto lg:grid", fullBleed ? "" : "p-4 pt-1"]}>
+        <main class:list={["flex-1 min-w-0 w-full mx-auto lg:overflow-auto lg:grid", fullBleed ? "" : "p-4"]}>
           <slot />
         </main>
       </div>
