@@ -79,6 +79,8 @@
   let includeUpper = $state(true);
   let includeDigits = $state(true);
   let includeSpecial = $state(true);
+  let includeCustom = $state(false);
+  let customChars = $state("");
   let excludeChars = $state("");
   let minDigits = $state(1);
   let minSpecial = $state(1);
@@ -98,6 +100,7 @@
       includeUpper = preset.upper;
       includeDigits = preset.digits;
       includeSpecial = preset.special;
+      includeCustom = false;
       minDigits = preset.digits ? 1 : 0;
       minSpecial = preset.special ? 1 : 0;
     }
@@ -128,8 +131,7 @@
   };
 
   const getCharacterSet = (chars: string, exclude: string): string => {
-    return chars
-      .split("")
+    return Array.from(chars)
       .filter((c) => !exclude.includes(c))
       .join("");
   };
@@ -148,7 +150,14 @@
       ? getCharacterSet(SPECIAL, excludeSet)
       : "";
 
-    const allChars = lowerChars + upperChars + digitChars + specialChars;
+    const custom = includeCustom
+      ? getCharacterSet(customChars, excludeSet)
+      : "";
+
+    // Deduplicate so custom characters that overlap other types are not favored
+    const allChars = Array.from(
+      new Set(lowerChars + upperChars + digitChars + specialChars + custom),
+    );
 
     if (allChars.length === 0) {
       throw new Error(
@@ -267,7 +276,11 @@
   };
 
   let hasAnyCharType = $derived(
-    includeLower || includeUpper || includeDigits || includeSpecial,
+    includeLower ||
+      includeUpper ||
+      includeDigits ||
+      includeSpecial ||
+      (includeCustom && customChars.length > 0),
   );
 
   let canGenerate = $derived(
@@ -412,6 +425,26 @@
           />
           <span class="text-sm text-(--color-text)">Special (!@#$%...)</span>
         </label>
+        <div class="flex items-center gap-2">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              bind:checked={includeCustom}
+              class="w-4 h-4 accent-(--color-accent)"
+            />
+            <span class="text-sm text-(--color-text)">Custom</span>
+          </label>
+          <input
+            type="text"
+            bind:value={customChars}
+            disabled={!includeCustom}
+            placeholder="e.g., äöü€"
+            aria-label="Custom characters"
+            autocomplete="off"
+            spellcheck="false"
+            class="w-40 px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) font-mono disabled:opacity-50 disabled:cursor-not-allowed"
+          />
+        </div>
       </div>
     </div>
 
