@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DockerComposeTool from "../../components/tools/DockerComposeTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/converter/docker-compose");
+---
+
+<Layout title="Docker Run to Compose Converter" description={tool?.description} keywords={tool?.keywords} currentPath="/converter/docker-compose">
+  <h1 slot="navbar-title">Docker Run ↔ Compose</h1>
+  <DockerComposeTool client:load />
+</Layout>

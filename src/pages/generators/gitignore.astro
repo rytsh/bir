@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import GitignoreTool from "../../components/tools/GitignoreTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/generators/gitignore");
+---
+
+<Layout title=".gitignore Generator & Tester" description={tool?.description} keywords={tool?.keywords} currentPath="/generators/gitignore">
+  <h1 slot="navbar-title">Gitignore</h1>
+  <GitignoreTool client:load />
+</Layout>

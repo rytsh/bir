@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { get as idbGet, set as idbSet } from "idb-keyval";
+  import { HTTP_CLIENT_REQUEST_KEY, type HttpRequest } from "../../lib/openapi.ts";
   import { CURL_TARGETS } from "../../lib/curl-targets.ts";
 
   type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
@@ -143,6 +145,27 @@
     idbGet("http-client-collections").then((v) => {
       if (Array.isArray(v)) collections = v as Collection[];
     });
+  });
+
+  // Request handed over by the OpenAPI viewer
+  onMount(() => {
+    try {
+      const stored = sessionStorage.getItem(HTTP_CLIENT_REQUEST_KEY);
+      if (!stored) return;
+      sessionStorage.removeItem(HTTP_CLIENT_REQUEST_KEY);
+      const request = JSON.parse(stored) as HttpRequest;
+      const known = METHODS.find((item) => item === request.method);
+      if (!known) return;
+      method = known;
+      url = request.url;
+      headers = request.headers.map((header) => ({ ...header, enabled: true }));
+      bodyKind = request.bodyKind;
+      bodyText = request.bodyText;
+      if (bodyKind !== "none") activeTab = "body";
+      urlToParams();
+    } catch {
+      // Ignore a request that cannot be read
+    }
   });
 
   function persistHistory() {

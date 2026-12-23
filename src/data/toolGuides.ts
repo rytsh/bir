@@ -814,6 +814,159 @@ export const toolGuides: Record<string, ToolGuide> = {
       },
     ],
   },
+  "tuner-metronome": {
+    title: "Online Tuner & Metronome – Guitar, Bass, Ukulele, Violin",
+    intro:
+      "Tuner & Metronome listens to your instrument through the microphone and shows whether each string is too low, too high, or in tune. It supports guitar, bass, ukulele, violin, viola, and cello, plus a chromatic mode for any note. The metronome runs from 20 to 300 BPM with accents, subdivisions, and tap tempo.",
+    steps: [
+      "On the Tuner tab, choose your instrument and select Start. Allow microphone access.",
+      "Play one string and turn its peg until the needle is in the green area.",
+      "Select a string button to hear its note and tune only that string.",
+      "On the Metronome tab, set the tempo or tap the beat, and select Start.",
+    ],
+    faq: [
+      { question: "Is my microphone recorded?", answer: "No. The sound is analyzed on your device to find the note. It is not recorded or uploaded." },
+      { question: "Why does the tuner jump between notes?", answer: "Background noise and several strings ringing together confuse it. Play one string at a time, close to the microphone." },
+    ],
+  },
+  "docker-compose": {
+    title: "Docker Run to Compose Converter – and Compose to Docker Run",
+    intro:
+      "Docker Run ↔ Compose turns docker run commands into a compose.yaml file, and turns Compose files back into docker run commands. It handles ports, volumes, environment variables, networks, health checks, GPUs, logging, and resource limits, and lists anything that has no equivalent.",
+    steps: [
+      "Paste one or more docker run commands, or switch direction and paste a Compose file.",
+      "Read the points to check below the result.",
+      "Turn on “Use existing volumes and networks” if the containers already have data.",
+      "Copy or download the result.",
+    ],
+    faq: [
+      { question: "Will I lose my data when I move to Compose?", answer: "Compose adds the project name to volume names, so by default it creates new, empty volumes. Turn on “Use existing volumes and networks” to keep using the current ones." },
+      { question: "Does it convert depends_on?", answer: "docker run has no equivalent. The commands are listed in dependency order, but they do not wait for health checks." },
+      { question: "Are my commands uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "binary-decoder": {
+    title: "Protobuf Decoder Without Schema – MessagePack & CBOR to JSON",
+    intro:
+      "This decoder turns Protobuf, MessagePack, and CBOR data into readable text. Protobuf works without a schema: you see field numbers and each way a value can be read. Add a .proto file to get names and exact types. gRPC message framing is removed automatically.",
+    steps: [
+      "Choose the format.",
+      "Paste hex or Base64, or open a binary file.",
+      "For Protobuf, add a .proto schema if you have one and choose the message type.",
+      "Read or copy the decoded data.",
+    ],
+    faq: [
+      { question: "Can I decode Protobuf without the .proto file?", answer: "Yes, but only partly. The data contains field numbers and raw values, not names or exact types, so each value is shown in every likely way." },
+      { question: "Is my data uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "openapi-viewer": {
+    title: "OpenAPI Viewer – Open Swagger Files Online",
+    intro:
+      "OpenAPI Viewer opens OpenAPI 3.x and Swagger 2.0 documents from a file, a URL, or pasted text. Browse endpoints by tag, inspect parameters, request bodies, responses, and nested schemas, and open a ready-made request in the HTTP Client.",
+    steps: [
+      "Open a JSON or YAML file, paste it, or enter its URL.",
+      "Filter the list and choose an endpoint.",
+      "Expand the schemas and examples you need.",
+      "Select Open in HTTP Client to try the request.",
+    ],
+    faq: [
+      { question: "Why does loading from a URL fail?", answer: "Your browser only allows it when the server permits requests from other sites (CORS). Download the file and open it here instead." },
+      { question: "Is my API document uploaded?", answer: "No. Files and pasted text stay in your browser. When you enter a URL, your browser contacts that server directly." },
+    ],
+  },
+  "systemd": {
+    title: "systemd Service & Timer Generator and Checker",
+    intro:
+      "Create a systemd service or timer by filling in a form. You get the unit files and the commands to install them. The checker finds common mistakes in existing files, such as settings in the wrong section, pipes in ExecStart, and cron syntax in OnCalendar.",
+    steps: [
+      "Enter a name and the command with its full path.",
+      "Choose the user, restart rule, and environment variables.",
+      "Turn on the timer to run it on a schedule.",
+      "Download the files and run the install commands.",
+    ],
+    faq: [
+      { question: "Why does my service fail with the security options on?", answer: "The file system becomes read-only for the service. Add every folder it writes to, for example /var/lib/myapp." },
+      { question: "Why do pipes not work in ExecStart?", answer: "systemd does not run commands in a shell. Use /bin/sh -c '…' when you need pipes or redirects." },
+    ],
+  },
+  "gitignore": {
+    title: ".gitignore Generator & Tester – Find Out Why a File Is Ignored",
+    intro:
+      "Build a .gitignore file from templates for common languages, frameworks, tools, editors, and operating systems. The tester shows whether a path is ignored and which rule decides it, following the same matching rules as Git.",
+    steps: [
+      "Choose everything your project uses.",
+      "Add your own rules.",
+      "Enter paths to test them.",
+      "Copy or download the file.",
+    ],
+    faq: [
+      { question: "Why is my file still tracked?", answer: "Rules do not affect files that Git already tracks. Run git rm --cached on the file and commit." },
+      { question: "Why does my ! rule not work?", answer: "Git cannot include a file again when its folder is ignored. Ignore the folder's content with folder/* instead of folder/." },
+    ],
+  },
+  "secret-splitter": {
+    title: "Shamir's Secret Sharing – Split a Password into Shares",
+    intro:
+      "Secret Splitter divides a password, recovery phrase, or key into several shares. You choose how many are needed to restore it, for example any 3 of 5. Fewer shares reveal nothing except the length of the secret. Each share has a checksum that catches typing mistakes.",
+    steps: [
+      "Enter the secret and choose how many shares to make and how many are needed.",
+      "Select Split and store each share in a different place.",
+      "Restore the secret once to test the shares.",
+      "To restore it later, paste enough shares and select Restore.",
+    ],
+    faq: [
+      { question: "What if I lose a share?", answer: "You can still restore the secret as long as you have the required number of other shares." },
+      { question: "Can I use the shares in another program?", answer: "No. Shamir programs use different formats. Restore the secret with this tool." },
+      { question: "Is my secret uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "saml-decoder": {
+    title: "SAML Decoder – Read SAML Responses and Requests",
+    intro:
+      "SAML Decoder reads SAMLResponse and SAMLRequest values from forms, redirect URLs, or XML. It shows the user, attributes, audience, valid times, and certificates, and points out common causes of failed logins.",
+    steps: [
+      "Copy the SAMLResponse from your browser's network tools.",
+      "Paste it. Base64, compressed, and URL-encoded values are detected.",
+      "Read the checks and compare the audience and recipient with your settings.",
+      "Copy a certificate to inspect it in the X.509 Decoder.",
+    ],
+    faq: [
+      { question: "Does it verify the signature?", answer: "No. It shows whether a signature is present and which algorithm it uses. Your service must verify it." },
+      { question: "Can it read encrypted assertions?", answer: "No. They need the private key of the service provider." },
+      { question: "Is the message uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "easing-editor": {
+    title: "CSS Easing Editor – cubic-bezier & Spring Generator",
+    intro:
+      "Create CSS easing curves by eye. Drag the handles of a cubic-bezier curve, or set the stiffness, damping, and mass of a spring and get a CSS linear() function. The preview plays each change.",
+    steps: [
+      "Choose cubic-bezier or Spring.",
+      "Start from a preset, then drag the handles or move the sliders.",
+      "Watch the preview and adjust the time.",
+      "Copy the easing or the complete transition.",
+    ],
+    faq: [
+      { question: "Can cubic-bezier make a bounce?", answer: "It can overshoot once at each end, but it cannot bounce several times. Use a spring for that." },
+      { question: "Which browsers support springs?", answer: "The linear() function works in Chrome 113, Firefox 112, Safari 17.2, and newer." },
+    ],
+  },
+  "geo-viewer": {
+    title: "GPX Viewer – Map, Elevation Profile & GeoJSON Converter",
+    intro:
+      "Open a GPX or GeoJSON file to see its tracks, routes, areas, and points on a map. You get distance, climb, moving time, speed, and an elevation chart that is linked to the map. You can also convert between GPX and GeoJSON.",
+    steps: [
+      "Open a .gpx or .geojson file.",
+      "Choose a track to see its numbers.",
+      "Move over the elevation chart to find a place on the map.",
+      "Download the data as GPX or GeoJSON.",
+    ],
+    faq: [
+      { question: "Is my track uploaded?", answer: "No. The file is read in your browser. Map images come from OpenStreetMap, so its servers can see which area you view. You can turn off the map background." },
+      { question: "Why is the climb different from my watch?", answer: "GPS height is noisy, and every app smooths it differently. This tool ignores changes smaller than 3 meters." },
+    ],
+  },
 };
 
 export function getToolGuide(toolId: string | undefined): ToolGuide | undefined {

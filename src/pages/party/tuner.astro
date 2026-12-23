@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import TunerMetronomeTool from "../../components/tools/TunerMetronomeTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/party/tuner");
+---
+
+<Layout title="Tuner & Metronome - Guitar, Bass, Ukulele, Violin" description={tool?.description} keywords={tool?.keywords} currentPath="/party/tuner">
+  <h1 slot="navbar-title">Tuner &amp; Metronome</h1>
+  <TunerMetronomeTool client:load />
+</Layout>

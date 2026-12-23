@@ -17,12 +17,12 @@ __-__ **Dark / Light theme** -- system preference detection with manual toggle
 | Category | Notes |
 |---|:---|
 | AI | On-device models via WASM (SmolLM2, M2M-100, Whisper), token counter, OCR, text to speech |
-| Codecs | AES, Base64, JWT, PGP, Morse, and more |
-| Converters | Includes WASM tools (Pandoc, FFmpeg, Cron), XLSX/CSV spreadsheet, cURL to code, and API-backed currency exchange |
-| Generators | UUID/ULID/Nano ID, hash, password and strength checker, SSH keys, barcode/QR, TOTP |
-| Graphics | Color picker, image compression/resize, EXIF viewer, CSS generators |
-| Network | DNS, WHOIS, SSL checker, subnet calculator, WebRTC (API-backed) |
-| Party | Dice, coin flipper, name picker, camera |
+| Codecs | AES, Protobuf/MessagePack/CBOR, SAML, Base64, JWT, PGP, Morse, and more |
+| Converters | Includes WASM tools (Pandoc, FFmpeg, Cron), XLSX/CSV spreadsheet, cURL to code, Docker run to Compose, and API-backed currency exchange |
+| Generators | UUID/ULID/Nano ID, hash, password and strength checker, SSH keys, systemd units, .gitignore, barcode/QR, TOTP |
+| Graphics | Color picker, image compression/resize, EXIF viewer, GPX viewer, CSS generators |
+| Network | DNS, WHOIS, SSL checker, subnet calculator, OpenAPI viewer, WebRTC (API-backed) |
+| Party | Dice, coin flipper, name picker, camera, tuner and metronome |
 | Tester | Browser info, benchmark, WebUSB/WebHID/NFC/serial, input/gamepad, reaction time |
 | Text | Diff, regex, word counter, JavaScript playground, Markdown preview, ASCII art |
 | Timers | Chronometer, countdown, world clock |

@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import SystemdTool from "../../components/tools/SystemdTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/generators/systemd");
+---
+
+<Layout title="systemd Service & Timer Generator" description={tool?.description} keywords={tool?.keywords} currentPath="/generators/systemd">
+  <h1 slot="navbar-title">systemd Unit</h1>
+  <SystemdTool client:load />
+</Layout>

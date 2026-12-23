@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import BinaryDecoderTool from "../../components/tools/BinaryDecoderTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/codecs/binary-decoder");
+---
+
+<Layout title="Protobuf, MessagePack & CBOR Decoder" description={tool?.description} keywords={tool?.keywords} currentPath="/codecs/binary-decoder">
+  <h1 slot="navbar-title">Protobuf / MessagePack / CBOR</h1>
+  <BinaryDecoderTool client:load />
+</Layout>

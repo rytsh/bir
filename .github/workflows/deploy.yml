@@ -36,6 +36,17 @@ jobs:
           pnpm test:js-playground
           pnpm test:testers
           pnpm test:model-formats
+          pnpm test:password-generator
+          pnpm test:music
+          pnpm test:docker-compose
+          pnpm test:binary-decode
+          pnpm test:openapi
+          pnpm test:systemd
+          pnpm test:gitignore
+          pnpm test:shamir
+          pnpm test:saml
+          pnpm test:easing
+          pnpm test:geo-tracks
 
       - name: Build
         run: pnpm build
