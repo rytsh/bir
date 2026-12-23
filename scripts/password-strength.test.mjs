@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkPassword, formatCrackTime, generatePassphrase, randomIndex, WORDLIST_SIZE } from "../src/lib/password-strength.ts";
+import { checkPassword, formatCrackTime, generatePassphrase, WORDLIST_SIZE } from "../src/lib/password-strength.ts";
+import { randomIndex } from "../src/lib/random.ts";
 
 test("the most common passwords are very weak", () => {
   for (const password of ["password", "123456", "qwerty", "letmein", "Password"]) {

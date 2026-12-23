@@ -26,6 +26,7 @@
     "test:translation": "node --experimental-strip-types --test scripts/translation.test.mjs",
     "test:ssh-keys": "node --experimental-strip-types --test scripts/ssh-keys.test.mjs",
     "test:text-stats": "node --experimental-strip-types --test scripts/text-stats.test.mjs",
+    "test:password-generator": "node --experimental-strip-types --test scripts/password-generator.test.mjs",
     "test:password-strength": "node --experimental-strip-types --test scripts/password-strength.test.mjs",
     "test:spreadsheet": "node --experimental-strip-types --test scripts/spreadsheet.test.mjs",
     "test:js-playground": "node --experimental-strip-types --test scripts/js-playground.test.mjs",

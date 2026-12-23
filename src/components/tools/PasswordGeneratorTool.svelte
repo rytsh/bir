@@ -1,16 +1,25 @@
 <script lang="ts">
-  import { random } from "../../lib/random";
-
-  type OutputFormat = "characters" | "hex";
+  import { onMount } from "svelte";
+  import {
+    CHARACTER_TYPES,
+    defaultSettings,
+    FORMATS,
+    generatePasswords,
+    getEntropy,
+    MAX_COUNT,
+    MAX_LENGTH,
+    MAX_WORDS,
+    MIN_WORDS,
+    parseSettings,
+    toCsv,
+    WORD_CASES,
+    type PasswordSettings,
+  } from "../../lib/password-generator.ts";
+  import { downloadBlob } from "../../lib/workbench.ts";
 
   interface Preset {
     name: string;
-    length: number;
-    lower: boolean;
-    upper: boolean;
-    digits: boolean;
-    special: boolean;
-    format?: OutputFormat;
+    settings: Partial<PasswordSettings>;
   }
 
   interface GeneratedPassword {
@@ -19,224 +28,106 @@
     copied: boolean;
   }
 
+  const STORAGE_KEY = "password-generator-settings";
+
   const presets: Preset[] = [
-    {
-      name: "Memorable",
-      length: 10,
-      lower: true,
-      upper: true,
-      digits: true,
-      special: false,
-    },
-    {
-      name: "Strong",
-      length: 15,
-      lower: true,
-      upper: true,
-      digits: true,
-      special: true,
-    },
-    {
-      name: "Fort Knox",
-      length: 30,
-      lower: true,
-      upper: true,
-      digits: true,
-      special: true,
-    },
+    { name: "Memorable", settings: { format: "passphrase", words: 5 } },
+    { name: "Strong", settings: { length: 15 } },
+    { name: "Fort Knox", settings: { length: 30 } },
     {
       name: "Encryption",
-      length: 32,
-      lower: true,
-      upper: true,
-      digits: true,
-      special: false,
+      settings: {
+        length: 32,
+        types: { lower: true, upper: true, digits: true, special: false, custom: false },
+      },
     },
-    {
-      name: "Hex 32",
-      length: 32,
-      lower: false,
-      upper: false,
-      digits: false,
-      special: false,
-      format: "hex",
-    },
-    {
-      name: "Hex 64",
-      length: 64,
-      lower: false,
-      upper: false,
-      digits: false,
-      special: false,
-      format: "hex",
-    },
+    { name: "Hex 32", settings: { format: "hex", length: 32 } },
+    { name: "Hex 64", settings: { format: "hex", length: 64 } },
   ];
 
+  let settings = $state<PasswordSettings>(defaultSettings());
+  let settingsLoaded = $state(false);
   let selectedPreset = $state("");
-  let outputFormat = $state<OutputFormat>("characters");
-  let length = $state(16);
-  let includeLower = $state(true);
-  let includeUpper = $state(true);
-  let includeDigits = $state(true);
-  let includeSpecial = $state(true);
-  let includeCustom = $state(false);
-  let customChars = $state("");
-  let excludeChars = $state("");
-  let minDigits = $state(1);
-  let minSpecial = $state(1);
-  let count = $state(1);
   let error = $state("");
   let nextId = $state(0);
 
   // Array of generated passwords
   let passwords = $state<GeneratedPassword[]>([]);
 
-  const applyPreset = (presetName: string) => {
-    const preset = presets.find((p) => p.name === presetName);
-    if (preset) {
-      length = preset.length;
-      outputFormat = preset.format ?? "characters";
-      includeLower = preset.lower;
-      includeUpper = preset.upper;
-      includeDigits = preset.digits;
-      includeSpecial = preset.special;
-      includeCustom = false;
-      minDigits = preset.digits ? 1 : 0;
-      minSpecial = preset.special ? 1 : 0;
+  onMount(() => {
+    try {
+      settings = parseSettings(localStorage.getItem(STORAGE_KEY));
+    } catch {
+      // Storage can be unavailable; the defaults still work
     }
-  };
+    settingsLoaded = true;
+  });
+
+  $effect(() => {
+    const json = JSON.stringify(settings);
+    if (!settingsLoaded) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, json);
+    } catch {
+      // Storage can be unavailable; the settings just are not remembered
+    }
+  });
 
   const handlePresetChange = (e: Event) => {
-    const target = e.target as HTMLSelectElement;
-    selectedPreset = target.value;
-    if (selectedPreset) {
-      applyPreset(selectedPreset);
+    selectedPreset = (e.target as HTMLSelectElement).value;
+    const preset = presets.find((p) => p.name === selectedPreset);
+    if (preset) {
+      const { format, types, min } = defaultSettings();
+      settings = { ...settings, format, types, min, ...preset.settings };
     }
   };
 
-  const LOWERCASE = "abcdefghijklmnopqrstuvwxyz";
-  const UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  const DIGITS = "0123456789";
-  const SPECIAL = "`~!@#$%^&*()-=_+[]{}|;':\",./<>?";
-
-  // Generate hex password from cryptographically secure random bytes
-  const generateHexPassword = (hexLength: number): string => {
-    const byteLength = Math.ceil(hexLength / 2);
-    const bytes = new Uint8Array(byteLength);
-    crypto.getRandomValues(bytes);
-    const hex = Array.from(bytes)
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    return hex.slice(0, hexLength);
-  };
-
-  const getCharacterSet = (chars: string, exclude: string): string => {
-    return Array.from(chars)
-      .filter((c) => !exclude.includes(c))
-      .join("");
-  };
-
-  const generatePassword = (): string => {
-    const excludeSet = excludeChars;
-
-    const lowerChars = includeLower
-      ? getCharacterSet(LOWERCASE, excludeSet)
-      : "";
-    const upperChars = includeUpper
-      ? getCharacterSet(UPPERCASE, excludeSet)
-      : "";
-    const digitChars = includeDigits ? getCharacterSet(DIGITS, excludeSet) : "";
-    const specialChars = includeSpecial
-      ? getCharacterSet(SPECIAL, excludeSet)
-      : "";
-
-    const custom = includeCustom
-      ? getCharacterSet(customChars, excludeSet)
-      : "";
-
-    // Deduplicate so custom characters that overlap other types are not favored
-    const allChars = Array.from(
-      new Set(lowerChars + upperChars + digitChars + specialChars + custom),
-    );
-
-    if (allChars.length === 0) {
-      throw new Error(
-        "No characters available. Please enable at least one character type.",
-      );
+  const estimate = $derived.by((): { bits: number; error: string } => {
+    try {
+      return { bits: getEntropy(settings), error: "" };
+    } catch (e) {
+      return { bits: 0, error: e instanceof Error ? e.message : "Invalid settings" };
     }
+  });
 
-    // Calculate required minimums
-    const requiredDigits = includeDigits ? Math.min(minDigits, length) : 0;
-    const requiredSpecial = includeSpecial ? Math.min(minSpecial, length) : 0;
+  const strength = $derived(
+    estimate.bits < 40
+      ? { label: "Weak", color: "#dc2626", level: 1 }
+      : estimate.bits < 60
+        ? { label: "Fair", color: "#ca8a04", level: 2 }
+        : estimate.bits < 80
+          ? { label: "Strong", color: "#16a34a", level: 3 }
+          : { label: "Very strong", color: "#15803d", level: 4 },
+  );
 
-    if (requiredDigits + requiredSpecial > length) {
-      throw new Error(
-        `Password length (${length}) is too short for minimum requirements (${requiredDigits} digits + ${requiredSpecial} special = ${requiredDigits + requiredSpecial}).`,
-      );
-    }
+  const sizeField = $derived(
+    settings.format === "passphrase"
+      ? { key: "words" as const, label: "Words", min: MIN_WORDS, max: MAX_WORDS }
+      : settings.format === "base64" || settings.format === "base64url"
+        ? { key: "bytes" as const, label: "Bytes", min: 1, max: MAX_LENGTH }
+        : settings.format === "pattern"
+          ? null
+          : { key: "length" as const, label: "Length", min: 1, max: MAX_LENGTH },
+  );
 
-    if (requiredDigits > 0 && digitChars.length === 0) {
-      throw new Error(
-        "Cannot meet minimum digits requirement - all digits are excluded.",
-      );
-    }
-
-    if (requiredSpecial > 0 && specialChars.length === 0) {
-      throw new Error(
-        "Cannot meet minimum special requirement - all special characters are excluded.",
-      );
-    }
-
-    const password: string[] = [];
-
-    // Add required digits
-    for (let i = 0; i < requiredDigits; i++) {
-      password.push(digitChars[Math.floor(random() * digitChars.length)]);
-    }
-
-    // Add required special characters
-    for (let i = 0; i < requiredSpecial; i++) {
-      password.push(specialChars[Math.floor(random() * specialChars.length)]);
-    }
-
-    // Fill the rest with random characters from all available
-    const remaining = length - password.length;
-    for (let i = 0; i < remaining; i++) {
-      password.push(allChars[Math.floor(random() * allChars.length)]);
-    }
-
-    // Shuffle the password using Fisher-Yates
-    for (let i = password.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [password[i], password[j]] = [password[j], password[i]];
-    }
-
-    return password.join("");
-  };
-
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     error = "";
     try {
-      const safeCount = Math.min(Math.max(1, count), 100);
-      const newPasswords: GeneratedPassword[] = [];
-
-      for (let i = 0; i < safeCount; i++) {
-        const value = outputFormat === "hex" 
-          ? generateHexPassword(length)
-          : generatePassword();
-        newPasswords.push({
-          id: nextId++,
-          value,
-          copied: false,
-        });
-      }
-
+      const values = await generatePasswords(settings);
       // Add new passwords to the beginning of the list
-      passwords = [...newPasswords, ...passwords];
+      passwords = [
+        ...values.map((value) => ({ id: nextId++, value, copied: false })),
+        ...passwords,
+      ];
     } catch (e) {
-      const errorMessage = e instanceof Error ? e.message : "Generation failed";
-      error = errorMessage;
+      error = e instanceof Error ? e.message : "Generation failed";
     }
+  };
+
+  const handleDownload = (type: "txt" | "csv") => {
+    const values = passwords.map((p) => p.value);
+    if (type === "csv") downloadBlob(toCsv(values), "passwords.csv", "text/csv;charset=utf-8");
+    else downloadBlob(values.join("\n") + "\n", "passwords.txt", "text/plain;charset=utf-8");
   };
 
   const handleCopyOne = (id: number) => {
@@ -274,89 +165,62 @@
     passwords = [];
     error = "";
   };
-
-  let hasAnyCharType = $derived(
-    includeLower ||
-      includeUpper ||
-      includeDigits ||
-      includeSpecial ||
-      (includeCustom && customChars.length > 0),
-  );
-
-  let canGenerate = $derived(
-    outputFormat === "hex" || hasAnyCharType,
-  );
 </script>
 
 <div class="h-full flex flex-col">
   <!-- Controls -->
   <div class="mb-4 flex flex-col gap-4">
     <!-- Format Selector -->
-    <div class="flex gap-4 items-center">
+    <div class="flex flex-wrap gap-x-4 gap-y-2 items-center">
       <span class="text-xs tracking-wider text-(--color-text-light) font-medium">Format</span>
-      <label class="flex items-center gap-2 cursor-pointer">
-        <input
-          type="radio"
-          name="format"
-          value="characters"
-          checked={outputFormat === "characters"}
-          onchange={() => outputFormat = "characters"}
-          class="w-4 h-4 accent-(--color-accent)"
-        />
-        <span class="text-sm text-(--color-text)">Characters</span>
-      </label>
-      <label class="flex items-center gap-2 cursor-pointer">
-        <input
-          type="radio"
-          name="format"
-          value="hex"
-          checked={outputFormat === "hex"}
-          onchange={() => outputFormat = "hex"}
-          class="w-4 h-4 accent-(--color-accent)"
-        />
-        <span class="text-sm text-(--color-text)">Hex</span>
-      </label>
-      {#if outputFormat === "hex"}
+      {#each FORMATS as format (format.value)}
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input
+            type="radio"
+            name="format"
+            value={format.value}
+            bind:group={settings.format}
+            class="w-4 h-4 accent-(--color-accent)"
+          />
+          <span class="text-sm text-(--color-text)">{format.label}</span>
+        </label>
+      {/each}
+      {#if settings.format === "hex" && settings.length > 0}
         <span class="text-xs text-(--color-text-muted)">
-          ({Math.ceil(length / 2)} bytes)
+          ({Math.ceil(settings.length / 2)} bytes)
         </span>
       {/if}
     </div>
 
     <!-- Basic Settings Row -->
     <div class="flex flex-row flex-wrap gap-4 items-end">
-      <!-- Length Input -->
-      <div>
-        <label
-          for="length-input"
-          class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2"
-        >
-          Length
-        </label>
-        <input
-          id="length-input"
-          type="number"
-          min="4"
-          max="128"
-          bind:value={length}
-          class="w-24 px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)"
-        />
-      </div>
+      {#if sizeField}
+        <div>
+          <label for="size-input" class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2">
+            {sizeField.label}
+          </label>
+          <input
+            id="size-input"
+            type="number"
+            min={sizeField.min}
+            max={sizeField.max}
+            bind:value={settings[sizeField.key]}
+            class="w-24 px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)"
+          />
+        </div>
+      {/if}
 
       <!-- Count Input -->
       <div>
-        <label
-          for="count-input"
-          class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2"
-        >
+        <label for="count-input" class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2">
           Count
         </label>
         <input
           id="count-input"
           type="number"
           min="1"
-          max="1000"
-          bind:value={count}
+          max={MAX_COUNT}
+          bind:value={settings.count}
           class="w-24 px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)"
         />
       </div>
@@ -364,7 +228,7 @@
       <!-- Generate Button -->
       <button
         onclick={handleGenerate}
-        disabled={!canGenerate}
+        disabled={estimate.error !== ""}
         class="px-6 py-2 bg-(--color-accent) text-(--color-btn-text) text-sm font-medium hover:bg-(--color-accent-hover) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Generate
@@ -373,10 +237,11 @@
       <select
         onchange={handlePresetChange}
         value={selectedPreset}
+        aria-label="Preset"
         class="w-full lg:max-w-md px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) cursor-pointer"
       >
         <option value="">Custom Settings</option>
-        {#each presets as preset}
+        {#each presets as preset (preset.name)}
           <option value={preset.name}>
             {preset.name}
           </option>
@@ -384,136 +249,188 @@
       </select>
     </div>
 
-    {#if outputFormat === "characters"}
-    <!-- Character Type Checkboxes -->
-    <div class="px-4 py-2 border border-(--color-border) bg-(--color-bg-alt)">
-      <div
-        class="text-xs tracking-wider text-(--color-text-light) font-medium mb-3"
-      >
-        Character Types
+    <!-- Entropy -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <div class="flex gap-1 w-32" aria-hidden="true">
+        {#each [1, 2, 3, 4] as step (step)}
+          <span
+            class="h-1.5 flex-1 bg-(--color-border)"
+            style={!estimate.error && step <= strength.level ? `background: ${strength.color}` : ""}
+          ></span>
+        {/each}
       </div>
-      <div class="flex flex-wrap gap-x-6 gap-y-3">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            bind:checked={includeLower}
-            class="w-4 h-4 accent-(--color-accent)"
-          />
-          <span class="text-sm text-(--color-text)">Lowercase (a-z)</span>
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            bind:checked={includeUpper}
-            class="w-4 h-4 accent-(--color-accent)"
-          />
-          <span class="text-sm text-(--color-text)">Uppercase (A-Z)</span>
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            bind:checked={includeDigits}
-            class="w-4 h-4 accent-(--color-accent)"
-          />
-          <span class="text-sm text-(--color-text)">Digits (0-9)</span>
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            bind:checked={includeSpecial}
-            class="w-4 h-4 accent-(--color-accent)"
-          />
-          <span class="text-sm text-(--color-text)">Special (!@#$%...)</span>
-        </label>
-        <div class="flex items-center gap-2">
+      {#if estimate.error}
+        <span class="text-xs text-red-500">{estimate.error}</span>
+      {:else}
+        <span class="font-medium text-(--color-text)">{strength.label}</span>
+        <span class="text-xs text-(--color-text-muted)">about {Math.floor(estimate.bits)} bits of entropy</span>
+      {/if}
+    </div>
+
+    {#if settings.format === "passphrase"}
+      <!-- Passphrase Options -->
+      <div class="px-4 py-2 border border-(--color-border) bg-(--color-bg-alt)">
+        <div class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-3">
+          Passphrase Options
+        </div>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <label class="flex items-center gap-2">
+            <span class="text-sm text-(--color-text)">Separator</span>
+            <select
+              bind:value={settings.separator}
+              class="px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) cursor-pointer"
+            >
+              <option value="-">Hyphen (-)</option>
+              <option value=" ">Space</option>
+              <option value=".">Period (.)</option>
+              <option value="_">Underscore (_)</option>
+              <option value="">None</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-2">
+            <span class="text-sm text-(--color-text)">Case</span>
+            <select
+              bind:value={settings.wordCase}
+              class="px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) cursor-pointer"
+            >
+              {#each WORD_CASES as wordCase (wordCase.value)}
+                <option value={wordCase.value}>{wordCase.label}</option>
+              {/each}
+            </select>
+          </label>
           <label class="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
-              bind:checked={includeCustom}
+              bind:checked={settings.addNumber}
               class="w-4 h-4 accent-(--color-accent)"
             />
-            <span class="text-sm text-(--color-text)">Custom</span>
+            <span class="text-sm text-(--color-text)">Add a digit</span>
           </label>
-          <input
-            type="text"
-            bind:value={customChars}
-            disabled={!includeCustom}
-            placeholder="e.g., äöü€"
-            aria-label="Custom characters"
-            autocomplete="off"
-            spellcheck="false"
-            class="w-40 px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) font-mono disabled:opacity-50 disabled:cursor-not-allowed"
-          />
         </div>
+        <p class="mt-3 text-xs text-(--color-text-muted)">
+          Words are picked at random from the 7,776-word list by the
+          <a class="underline" href="https://www.eff.org/dice" target="_blank" rel="noopener noreferrer">EFF</a> (CC BY 3.0).
+        </p>
       </div>
-    </div>
+    {/if}
 
-    <div class="flex flex-row justify-between gap-2">
-      <!-- Minimum Requirements -->
+    {#if settings.format === "pattern"}
+      <!-- Pattern -->
       <div class="px-4 py-2 border border-(--color-border) bg-(--color-bg-alt)">
-        <div
-          class="text-xs tracking-wider text-(--color-text-light) font-medium mb-3"
-        >
-          Minimum Requirements
-        </div>
-        <div class="flex flex-wrap gap-4">
-          <div>
-            <label
-              for="min-digits"
-              class="block text-xs text-(--color-text-light) mb-1"
-            >
-              Min Digits
-            </label>
-            <input
-              id="min-digits"
-              type="number"
-              min="0"
-              max={length}
-              bind:value={minDigits}
-              disabled={!includeDigits}
-              class="w-20 px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-          <div>
-            <label
-              for="min-special"
-              class="block text-xs text-(--color-text-light) mb-1"
-            >
-              Min Special
-            </label>
-            <input
-              id="min-special"
-              type="number"
-              min="0"
-              max={length}
-              bind:value={minSpecial}
-              disabled={!includeSpecial}
-              class="w-20 px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </div>
-        </div>
-      </div>
-
-      <!-- Exclude Characters -->
-      <div class="flex-1 px-4 py-2 border border-(--color-border) bg-(--color-bg-alt)">
-        <label
-          for="exclude-chars"
-          class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2"
-        >
-          Exclude Characters
+        <label for="pattern-input" class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2">
+          Pattern
         </label>
         <input
-          id="exclude-chars"
+          id="pattern-input"
           type="text"
-          bind:value={excludeChars}
-          placeholder="e.g., 0O1lI"
+          bind:value={settings.pattern}
+          placeholder="e.g., AAAA-9999-aaaa"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
           class="w-full max-w-md px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) font-mono"
         />
         <p class="mt-1 text-xs text-(--color-text-muted)">
-          Characters entered here will not appear in generated passwords.
+          <code>A</code> uppercase, <code>a</code> lowercase, <code>9</code> digit, <code>*</code> letter or digit, <code>#</code> special.
+          Anything else is kept as is. Put <code>\</code> before a character to keep it literally.
         </p>
       </div>
-    </div>
+    {/if}
+
+    {#if settings.format === "characters"}
+      <!-- Character Types -->
+      <div class="px-4 py-2 border border-(--color-border) bg-(--color-bg-alt)">
+        <div class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-3">
+          Character Types
+        </div>
+        <div class="flex flex-wrap gap-x-6 gap-y-3">
+          {#each CHARACTER_TYPES as type (type.key)}
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  bind:checked={settings.types[type.key]}
+                  class="w-4 h-4 accent-(--color-accent)"
+                />
+                <span class="text-sm text-(--color-text)">{type.label}</span>
+              </label>
+              {#if type.key === "custom"}
+                <input
+                  type="text"
+                  bind:value={settings.customChars}
+                  disabled={!settings.types.custom}
+                  placeholder="e.g., äöü€"
+                  aria-label="Custom characters"
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="w-40 px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) font-mono disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    {#if settings.format === "characters" || settings.format === "pattern"}
+      <div class="flex flex-col lg:flex-row gap-2">
+        {#if settings.format === "characters"}
+          <!-- Minimum Requirements -->
+          <div class="px-4 py-2 border border-(--color-border) bg-(--color-bg-alt)">
+            <div class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-3">
+              Minimum Requirements
+            </div>
+            <div class="flex flex-wrap gap-4">
+              {#each CHARACTER_TYPES as type (type.key)}
+                <div>
+                  <label
+                    for={`min-${type.key}`}
+                    class="block text-xs text-(--color-text-light) mb-1"
+                  >
+                    {type.name}
+                  </label>
+                  <input
+                    id={`min-${type.key}`}
+                    type="number"
+                    min="0"
+                    max={settings.length}
+                    bind:value={settings.min[type.key]}
+                    disabled={!settings.types[type.key]}
+                    class="w-20 px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) disabled:opacity-50 disabled:cursor-not-allowed"
+                  />
+                </div>
+              {/each}
+            </div>
+          </div>
+        {/if}
+
+        <!-- Exclude Characters -->
+        <div class="flex-1 px-4 py-2 border border-(--color-border) bg-(--color-bg-alt)">
+          <label for="exclude-chars" class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2">
+            Exclude Characters
+          </label>
+          <input
+            id="exclude-chars"
+            type="text"
+            bind:value={settings.excludeChars}
+            placeholder={"e.g., {}[]"}
+            autocomplete="off"
+            spellcheck="false"
+            class="w-full max-w-md px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) font-mono"
+          />
+          <p class="mt-1 text-xs text-(--color-text-muted)">
+            Characters entered here will not be picked for generated passwords.
+          </p>
+          <label class="mt-2 flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              bind:checked={settings.excludeSimilar}
+              class="w-4 h-4 accent-(--color-accent)"
+            />
+            <span class="text-sm text-(--color-text)">Exclude similar (0 O 1 l I)</span>
+          </label>
+        </div>
+      </div>
     {/if}
   </div>
 
@@ -541,6 +458,22 @@
           class="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Copy All
+        </button>
+        <button
+          onclick={() => handleDownload("txt")}
+          title="Download as TXT"
+          disabled={passwords.length === 0}
+          class="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          TXT
+        </button>
+        <button
+          onclick={() => handleDownload("csv")}
+          title="Download as CSV"
+          disabled={passwords.length === 0}
+          class="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          CSV
         </button>
         <button
           onclick={handleClear}

@@ -10,6 +10,7 @@
 
 import { commonPasswords } from "./data/common-passwords.ts";
 import { effWordlist } from "./data/eff-wordlist.ts";
+import { randomIndex } from "./random.ts";
 
 export type PatternKind = "common" | "word" | "keyboard" | "sequence" | "repeat" | "date" | "separator" | "brute";
 
@@ -294,15 +295,6 @@ export interface PassphraseOptions {
   separator: string;
   capitalize: boolean;
   addNumber: boolean;
-}
-
-/** Unbiased random integer in [0, max) from crypto.getRandomValues. */
-export function randomIndex(max: number): number {
-  const limit = Math.floor(0x100000000 / max) * max;
-  const buffer = new Uint32Array(1);
-  do crypto.getRandomValues(buffer);
-  while (buffer[0]! >= limit);
-  return buffer[0]! % max;
 }
 
 export function generatePassphrase(options: PassphraseOptions): { passphrase: string; bits: number } {

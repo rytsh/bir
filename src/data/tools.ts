@@ -536,10 +536,10 @@ const rawCategories: Category[] = [
       {
         id: "password-generator",
         name: "Password",
-        description: "Generate secure random passwords with customizable options",
+        description: "Generate secure random passwords, passphrases, pattern-based codes, and Hex or Base64 secrets with custom characters, minimum requirements, and a live entropy estimate",
         icon: "🔒",
         path: "/generators/password",
-        keywords: "password generator, secure password, random password, password creator, strong password, password generator, password security",
+        keywords: "password generator, secure password, random password, password creator, strong password, passphrase generator, diceware, memorable password, hex key, base64 secret, api key generator, license key pattern, password entropy, password security",
       },
       {
         id: "ssh-key",
