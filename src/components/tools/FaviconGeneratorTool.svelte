@@ -22,6 +22,7 @@
 
   type Library = "lucide" | "simple-icons" | "custom";
   type Shape = "square" | "rounded" | "circle" | "squircle" | "hexagon" | "shield";
+  type ColorField = "icon" | "bg";
   type ExportFormat = "png" | "ico";
   type ExportSize = 16 | 32 | 48 | 64 | 128 | 192 | 256 | 512;
 
@@ -33,6 +34,7 @@
   let iconColor = $state("#ffffff");
   let bgColor = $state("#3b82f6");
   let bgTransparent = $state(false);
+  let colorDraft = $state<{ field: ColorField; text: string } | null>(null);
   let iconSize = $state(65);
   let shape = $state<Shape>("rounded");
   let cornerRadius = $state(20);
@@ -69,6 +71,38 @@
       debouncedQuery = value;
       visibleCount = 150;
     }, 120);
+  }
+
+  // ── Color input ───────────────────────────────────────────────────
+  function parseColor(raw: string): string | null {
+    let value = raw.trim().replace(/^["']|["';,\s]+$/g, "");
+    if (/^([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)) value = `#${value}`;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!value || !ctx) return null;
+    // Canvas ignores invalid colors, so the result then depends on the previous value
+    ctx.fillStyle = "#000000";
+    ctx.fillStyle = value;
+    const parsed = ctx.fillStyle;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = value;
+    return ctx.fillStyle === parsed ? parsed : null;
+  }
+
+  function setColor(field: ColorField, raw: string) {
+    const color = parseColor(raw);
+    if (!color) return;
+    if (field === "icon") iconColor = color;
+    else bgColor = color;
+  }
+
+  function handleColorInput(field: ColorField, text: string) {
+    colorDraft = { field, text };
+    setColor(field, text);
+  }
+
+  function handleSwatchPaste(field: ColorField, e: ClipboardEvent) {
+    e.preventDefault();
+    setColor(field, e.clipboardData?.getData("text") ?? "");
   }
 
   // ── SVG to data URL helper ────────────────────────────────────────
@@ -1054,15 +1088,27 @@
                 <input
                   type="color"
                   bind:value={iconColor}
+                  onpaste={(e) => handleSwatchPaste("icon", e)}
                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
               </div>
               <input
                 type="text"
-                bind:value={iconColor}
+                value={colorDraft?.field === "icon" ? colorDraft.text : iconColor}
+                oninput={(e) => handleColorInput("icon", e.currentTarget.value)}
+                onblur={() => colorDraft = null}
+                spellcheck="false"
                 class="w-full px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) font-mono text-xs focus:outline-none focus:border-(--color-accent)"
               />
             </div>
+            {#if editingIcon?.keepColors}
+              <p class="mt-2 text-xs text-(--color-text-muted)">
+                This SVG keeps its original colors.
+                <button onclick={() => updateCustomIcon(false)} class="text-(--color-accent) hover:underline">
+                  Use Icon Color
+                </button>
+              </p>
+            {/if}
           </div>
 
           <div>
@@ -1076,13 +1122,17 @@
                   <input
                     type="color"
                     bind:value={bgColor}
+                    onpaste={(e) => handleSwatchPaste("bg", e)}
                     class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
                 {/if}
               </div>
               <input
                 type="text"
-                bind:value={bgColor}
+                value={colorDraft?.field === "bg" ? colorDraft.text : bgColor}
+                oninput={(e) => handleColorInput("bg", e.currentTarget.value)}
+                onblur={() => colorDraft = null}
+                spellcheck="false"
                 disabled={bgTransparent}
                 class="w-full px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) font-mono text-xs focus:outline-none focus:border-(--color-accent) disabled:opacity-50"
               />
