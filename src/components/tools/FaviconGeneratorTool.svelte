@@ -8,12 +8,16 @@
     svg: string;
     svgDataUrl: string;
     keywords: string[];
+    source?: string;
+    keepColors?: boolean;
   }
 
   interface StoredCustomIcon {
     name: string;
     displayName: string;
     svg: string;
+    source?: string;
+    keepColors?: boolean;
   }
 
   type Library = "lucide" | "simple-icons" | "custom";
@@ -52,9 +56,9 @@
   let customSvgInput = $state("");
   let customNameInput = $state("");
   let customError = $state<string | null>(null);
-  let customKeepColors = $state(false);
   let customDragOver = $state(false);
   let customFileInput: HTMLInputElement | undefined = $state();
+  let editingIcon = $derived(selectedIcon?.library === "custom" ? selectedIcon : null);
 
   // ── Debounced search ──────────────────────────────────────────────
   function handleSearchInput(e: Event) {
@@ -83,19 +87,33 @@
 
   // ── Custom SVG ────────────────────────────────────────────────────
   const COLOR_PROPS = ["fill", "stroke"];
+  const SHAPE_SELECTOR = "path, rect, circle, ellipse, line, polyline, polygon, text, tspan";
 
   function isPaintable(value: string | null): boolean {
     if (!value) return false;
     const v = value.trim().toLowerCase();
-    return v !== "none" && v !== "transparent" && !v.startsWith("url(");
+    return v !== "none" && v !== "transparent";
   }
 
-  function normalizeCustomSvg(raw: string, keepColors: boolean): string {
-    const doc = new DOMParser().parseFromString(raw.trim(), "image/svg+xml");
-    const root = doc.documentElement;
-    if (doc.querySelector("parsererror") || root.nodeName.toLowerCase() !== "svg") {
+  function recolorCss(css: string): string {
+    return css.replace(/(^|[;{\s])(fill|stroke)\s*:\s*([^;}]+)/gi, (m, sep, prop, value) =>
+      isPaintable(value) ? `${sep}${prop}:currentColor` : m
+    );
+  }
+
+  function parseCustomSvg(raw: string): SVGSVGElement {
+    // Inline SVG copied from HTML often lacks the namespaces XML parsing needs
+    const markup = raw.trim().replace(/<svg\b[^>]*>/i, (tag) => {
+      let attrs = "";
+      if (!/\sxmlns\s*=/.test(tag)) attrs += ' xmlns="http://www.w3.org/2000/svg"';
+      if (!/\sxmlns:xlink\s*=/.test(tag)) attrs += ' xmlns:xlink="http://www.w3.org/1999/xlink"';
+      return tag.replace(/^<svg/i, (open) => open + attrs);
+    });
+    const doc = new DOMParser().parseFromString(markup, "image/svg+xml");
+    if (doc.querySelector("parsererror") || !(doc.documentElement instanceof SVGSVGElement)) {
       throw new Error("Invalid SVG markup");
     }
+    const root = doc.documentElement;
 
     // Strip scripts, external content and event handlers
     root.querySelectorAll("script, foreignObject").forEach((el) => el.remove());
@@ -103,37 +121,73 @@
       for (const attr of Array.from(el.attributes)) {
         const name = attr.name.toLowerCase();
         const isHref = name === "href" || name === "xlink:href";
-        if (name.startsWith("on") || (isHref && !attr.value.trim().startsWith("#"))) {
+        if (name.startsWith("on") || (isHref && !/^(#|data:image\/)/i.test(attr.value.trim()))) {
           el.removeAttribute(attr.name);
         }
       }
+    }
+    return root;
+  }
 
-      if (keepColors) continue;
-      for (const prop of COLOR_PROPS) {
-        if (isPaintable(el.getAttribute(prop))) el.setAttribute(prop, "currentColor");
+  // Resolves real paints (attributes, classes, inheritance) in an isolated shadow root
+  function hasMultipleColors(root: SVGSVGElement): boolean {
+    if (root.querySelector("image")) return true;
+    const host = document.createElement("div");
+    host.style.cssText = "position:absolute;visibility:hidden;width:0;height:0;overflow:hidden;color:#000;fill:#000;stroke:none";
+    const svg = document.importNode(root, true);
+    host.attachShadow({ mode: "open" }).appendChild(svg);
+    document.body.appendChild(host);
+    try {
+      const colors = new Set<string>();
+      for (const el of Array.from(svg.querySelectorAll(SHAPE_SELECTOR))) {
+        if (el.closest("mask, clipPath, pattern, marker")) continue;
+        const style = getComputedStyle(el);
+        const paints = el.localName === "line" ? [style.stroke] : [style.fill, style.stroke];
+        for (const paint of paints) {
+          if (!isPaintable(paint) || paint === "rgba(0, 0, 0, 0)") continue;
+          if (paint.startsWith("url(")) return true;
+          colors.add(paint);
+        }
       }
-      const style = el.getAttribute("style");
-      if (style) {
-        el.setAttribute(
-          "style",
-          style.replace(/(^|;)\s*(fill|stroke)\s*:\s*([^;]+)/gi, (m, sep, prop, value) =>
-            isPaintable(value) ? `${sep}${prop}:currentColor` : m
-          )
-        );
+      return colors.size > 1;
+    } finally {
+      host.remove();
+    }
+  }
+
+  function normalizeCustomSvg(root: SVGSVGElement, keepColors: boolean): string {
+    if (!keepColors) {
+      for (const el of [root, ...Array.from(root.querySelectorAll("*"))]) {
+        // Mask colors control visibility, not appearance
+        if (el.closest("mask")) {
+          if (el.localName === "mask" && !el.hasAttribute("fill")) el.setAttribute("fill", "#000");
+          continue;
+        }
+        for (const prop of COLOR_PROPS) {
+          if (isPaintable(el.getAttribute(prop))) el.setAttribute(prop, "currentColor");
+        }
+        const style = el.getAttribute("style");
+        if (style) el.setAttribute("style", recolorCss(style));
+        if (el.localName === "style") el.textContent = recolorCss(el.textContent ?? "");
       }
+      if (!root.hasAttribute("fill")) root.setAttribute("fill", "currentColor");
     }
 
     // Ensure a viewBox so the icon scales correctly
     if (!root.getAttribute("viewBox")) {
-      const w = parseFloat(root.getAttribute("width") || "");
-      const h = parseFloat(root.getAttribute("height") || "");
-      if (!w || !h) throw new Error("SVG needs a viewBox or width/height");
+      const width = root.getAttribute("width") || "";
+      const height = root.getAttribute("height") || "";
+      const w = parseFloat(width);
+      const h = parseFloat(height);
+      if (!w || !h || width.includes("%") || height.includes("%")) {
+        throw new Error("SVG needs a viewBox or width/height");
+      }
       root.setAttribute("viewBox", `0 0 ${w} ${h}`);
     }
-    root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    for (const attr of ["x", "y", "preserveAspectRatio"]) root.removeAttribute(attr);
+    for (const prop of ["width", "height", "max-width", "max-height"]) root.style.removeProperty(prop);
     root.setAttribute("width", "24");
     root.setAttribute("height", "24");
-    if (!keepColors && !root.hasAttribute("fill")) root.setAttribute("fill", "currentColor");
 
     return new XMLSerializer().serializeToString(root);
   }
@@ -147,6 +201,8 @@
       svg: stored.svg,
       svgDataUrl: svgToDataUrl(stored.svg),
       keywords: [],
+      source: stored.source ?? stored.svg,
+      keepColors: stored.keepColors ?? !stored.svg.includes("currentColor"),
     };
   }
 
@@ -155,6 +211,8 @@
       name: i.name,
       displayName: i.displayName,
       svg: i.svg,
+      source: i.source,
+      keepColors: i.keepColors,
     }));
     try {
       localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(stored));
@@ -174,28 +232,53 @@
     }
   }
 
-  function addCustomIcon(raw: string, displayName: string): boolean {
-    try {
-      const svg = normalizeCustomSvg(raw, customKeepColors);
-      const name = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-      const entry = createCustomEntry({ name, displayName: displayName.trim() || "Custom Icon", svg });
-      customIcons = [entry, ...customIcons];
-      selectedIcon = entry;
-      saveCustomIcons();
+  function selectIcon(icon: IconEntry | null) {
+    if (icon?.library === "custom") {
+      customSvgInput = icon.source ?? icon.svg;
+      customNameInput = icon.displayName;
       customError = null;
-      return true;
-    } catch (e) {
-      customError = e instanceof Error ? e.message : "Invalid SVG";
-      return false;
-    }
-  }
-
-  function handleAddPasted() {
-    if (!customSvgInput.trim()) return;
-    if (addCustomIcon(customSvgInput, customNameInput)) {
+    } else if (editingIcon) {
       customSvgInput = "";
       customNameInput = "";
     }
+    selectedIcon = icon;
+  }
+
+  function buildCustomIcon(raw: string, displayName: string, name: string, keepColors?: boolean): IconEntry | null {
+    try {
+      const root = parseCustomSvg(raw);
+      const keep = keepColors ?? hasMultipleColors(root);
+      const svg = normalizeCustomSvg(root, keep);
+      return createCustomEntry({
+        name,
+        displayName: displayName.trim() || "Custom Icon",
+        svg,
+        source: raw,
+        keepColors: keep,
+      });
+    } catch (e) {
+      customError = e instanceof Error ? e.message : "Invalid SVG";
+      return null;
+    }
+  }
+
+  function addCustomIcon(raw: string, displayName: string) {
+    const name = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const entry = buildCustomIcon(raw, displayName, name);
+    if (!entry) return;
+    customIcons = [entry, ...customIcons];
+    selectIcon(entry);
+    saveCustomIcons();
+  }
+
+  function updateCustomIcon(keepColors?: boolean) {
+    if (!editingIcon) return;
+    const { name } = editingIcon;
+    const entry = buildCustomIcon(customSvgInput, customNameInput, name, keepColors);
+    if (!entry) return;
+    customIcons = customIcons.map((i) => (i.name === name ? entry : i));
+    selectIcon(entry);
+    saveCustomIcons();
   }
 
   async function handleCustomFiles(files: FileList | null) {
@@ -219,7 +302,7 @@
   function removeCustomIcon(icon: IconEntry) {
     customIcons = customIcons.filter((i) => i.name !== icon.name);
     if (selectedIcon?.name === icon.name && selectedIcon.library === "custom") {
-      selectedIcon = customIcons[0] ?? lucideIcons.find((i) => i.name === "heart") ?? null;
+      selectIcon(customIcons[0] ?? lucideIcons.find((i) => i.name === "heart") ?? null);
     }
     saveCustomIcons();
   }
@@ -439,70 +522,22 @@
     ctx.closePath();
   }
 
-  function renderToCanvas(
-    canvas: HTMLCanvasElement,
-    size: number,
-    icon: IconEntry | null,
-    options: {
-      bgColor: string;
-      iconColor: string;
-      bgTransparent: boolean;
-      shape: Shape;
-      cornerRadius: number;
-      iconSize: number;
-    }
-  ) {
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    ctx.clearRect(0, 0, size, size);
-
-    // Draw background shape
-    ctx.save();
-    applyShapeMask(ctx, size, options.shape, options.cornerRadius);
-    if (!options.bgTransparent) {
-      ctx.fillStyle = options.bgColor;
-      ctx.fill();
-    }
-    ctx.clip();
-
-    // Draw icon
-    if (icon) {
-      const iconPixelSize = (options.iconSize / 100) * size;
-      const offset = (size - iconPixelSize) / 2;
-
-      // Parse SVG and draw on canvas using Image
-      const svgWithColor = colorizeSvg(icon, options.iconColor);
-
-      const img = new Image();
-      const blob = new Blob([svgWithColor], { type: "image/svg+xml" });
-      const url = URL.createObjectURL(blob);
-
-      img.onload = () => {
-        ctx.drawImage(img, offset, offset, iconPixelSize, iconPixelSize);
-        URL.revokeObjectURL(url);
-      };
-      img.src = url;
-    }
-
-    ctx.restore();
-  }
-
   // Reactive canvas rendering
   $effect(() => {
     if (!previewCanvas || !selectedIcon) return;
     // Track all dependencies
     const _ = [iconColor, bgColor, bgTransparent, iconSize, shape, cornerRadius, selectedIcon];
-    renderToCanvas(previewCanvas, 512, selectedIcon, {
-      bgColor,
-      iconColor,
-      bgTransparent,
-      shape,
-      cornerRadius,
-      iconSize,
+    const target = previewCanvas;
+    let stale = false;
+    renderForExport(512).then((rendered) => {
+      const ctx = target.getContext("2d");
+      if (stale || !ctx) return;
+      ctx.clearRect(0, 0, target.width, target.height);
+      ctx.drawImage(rendered, 0, 0);
     });
+    return () => {
+      stale = true;
+    };
   });
 
   // Update favicon in browser
@@ -1278,7 +1313,9 @@
           />
           <textarea
             bind:value={customSvgInput}
-            rows="3"
+            rows="6"
+            spellcheck="false"
+            aria-label="SVG markup"
             placeholder={'Or paste SVG markup: <svg viewBox="0 0 24 24">...</svg>'}
             class="w-full px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) font-mono text-xs focus:outline-none focus:border-(--color-accent) resize-y"
           ></textarea>
@@ -1289,18 +1326,33 @@
               placeholder="Name (optional)"
               class="flex-1 min-w-0 px-3 py-1.5 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-xs focus:outline-none focus:border-(--color-accent)"
             />
+            {#if editingIcon}
+              <button
+                onclick={() => updateCustomIcon()}
+                disabled={!customSvgInput.trim()}
+                class="px-4 py-1.5 border border-(--color-border) text-(--color-text) text-xs font-medium hover:bg-(--color-bg) transition-colors disabled:opacity-50"
+              >
+                Update
+              </button>
+            {/if}
             <button
-              onclick={handleAddPasted}
+              onclick={() => addCustomIcon(customSvgInput, customNameInput)}
               disabled={!customSvgInput.trim()}
               class="px-4 py-1.5 bg-(--color-accent) text-(--color-btn-text) text-xs font-medium hover:bg-(--color-accent-hover) transition-colors disabled:opacity-50"
             >
-              Add
+              {editingIcon ? "Add as new" : "Add"}
             </button>
           </div>
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" bind:checked={customKeepColors} class="accent-(--color-accent)" />
-            <span class="text-xs text-(--color-text-muted)">Keep original colors (ignore Icon Color)</span>
-          </label>
+          {#if editingIcon}
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                bind:checked={() => editingIcon?.keepColors ?? false, (checked) => updateCustomIcon(checked)}
+                class="accent-(--color-accent)"
+              />
+              <span class="text-xs text-(--color-text-muted)">Keep original colors (ignore Icon Color)</span>
+            </label>
+          {/if}
           {#if customError}
             <p class="text-xs text-red-500">{customError}</p>
           {/if}
@@ -1333,7 +1385,7 @@
             {#each filteredIcons.slice(0, visibleCount) as icon (icon.name + icon.library)}
               <div class="relative group">
               <button
-                onclick={() => selectedIcon = icon}
+                onclick={() => selectIcon(icon)}
                 class="w-full flex flex-col items-center gap-1 p-2 transition-colors {selectedIcon?.name === icon.name && selectedIcon?.library === icon.library
                   ? 'bg-(--color-accent) text-(--color-btn-text)'
                   : 'hover:bg-(--color-bg) text-(--color-text)'}"
@@ -1345,8 +1397,8 @@
                   width="20"
                   height="20"
                   loading="lazy"
-                  class="w-5 h-5 {selectedIcon?.name === icon.name && selectedIcon?.library === icon.library ? 'invert' : ''}"
-                  style="{selectedIcon?.name === icon.name && selectedIcon?.library === icon.library ? '' : 'filter: var(--icon-filter, none);'}"
+                  class="w-5 h-5 {!icon.keepColors && selectedIcon?.name === icon.name && selectedIcon?.library === icon.library ? 'invert' : ''}"
+                  style="{icon.keepColors || (selectedIcon?.name === icon.name && selectedIcon?.library === icon.library) ? '' : 'filter: var(--icon-filter, none);'}"
                 />
                 <span class="text-[9px] leading-tight text-center truncate w-full">
                   {icon.displayName}
