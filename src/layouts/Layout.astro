@@ -324,9 +324,36 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
     <script>
       import { getToolByPath } from "../data/tools";
       import { addRecentId } from "../lib/recent";
+      import { deliverPendingItem } from "../lib/open-with.ts";
+      import { registerPageMcp } from "../lib/pageMcp.ts";
       import { normalizePagePath } from "../lib/paths.ts";
+      import { navigate } from "astro:transitions/client";
+
+      if (import.meta.env.PROD && "serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch((error: unknown) => console.warn("Offline support is not available:", error));
+        });
+      }
 
       let sidebarScrollTop = 0;
+      let unregisterAgentTools: (() => void) | undefined;
+
+      async function registerAgentTools() {
+        unregisterAgentTools?.();
+        unregisterAgentTools = undefined;
+        if (!document.modelContext) return;
+        const path = window.location.pathname;
+        const { PAGE_TOOLS, siteTools } = await import("../lib/page-tools.ts");
+        if (path !== window.location.pathname) return;
+        const tool = getToolByPath(path);
+        const tools = path === "/" ? siteTools((next) => void navigate(next)) : tool && PAGE_TOOLS[tool.id];
+        if (tools) unregisterAgentTools = registerPageMcp(tool?.id ?? "tools", tools);
+      }
+
+      async function openPendingItem() {
+        const tool = getToolByPath(window.location.pathname);
+        if (!(await deliverPendingItem(tool?.id))) window.alert("The item could not be opened automatically. Add it in the tool.");
+      }
 
       function trackRecentTool() {
         const tool = getToolByPath(window.location.pathname.replace(/\/$/, "") || "/");
@@ -496,6 +523,8 @@ const isMainPage = Astro.url.pathname === "/" || Astro.url.pathname === "";
       // Restore sidebar scroll position after navigation
       document.addEventListener("astro:page-load", () => {
         trackRecentTool();
+        void registerAgentTools();
+        void openPendingItem();
         initCommandPaletteButtons();
         initSidebar();
         updateActiveLink();

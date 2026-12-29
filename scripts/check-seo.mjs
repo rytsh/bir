@@ -35,7 +35,7 @@ for (const file of htmlFiles) {
   const meta = [...html.matchAll(/<meta\b[^>]*>/g)].map((match) => attributes(match[0]));
   const robots = meta.find((item) => item.name === "robots")?.content;
   assert.ok(robots, `${name}: missing robots metadata`);
-  if (["404.html", "sw-test.html"].includes(name)) {
+  if (["404.html", "open/index.html", "sw-test.html"].includes(name)) {
     assert.ok(robots.includes("noindex"), `${name}: utility/error pages must not be indexed`);
     continue;
   }

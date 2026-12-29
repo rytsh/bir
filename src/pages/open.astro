@@ -1,0 +1,9 @@
+---
+import Layout from "../layouts/Layout.astro";
+import OpenWith from "../components/OpenWith.svelte";
+---
+
+<Layout title="Open With" description="Open a file or shared text in a matching tool." currentPath="/open" noindex>
+  <h1 slot="navbar-title">Open With</h1>
+  <OpenWith client:load />
+</Layout>

@@ -21,15 +21,14 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const pathname = new URL(page).pathname;
-        if (["/404", "/404/", "/404.html"].includes(pathname)) return false;
+        if (["/404", "/404/", "/404.html", "/open", "/open/"].includes(pathname)) return false;
         if (feedbackDisabled && pathname.startsWith("/feedback")) return false;
         return true;
       },
     }),
     AstroPWA({
       registerType: "autoUpdate",
-      injectRegister: "inline",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "apple-touch-icon-precomposed.png", "pwa-*.png", "maskable-*.png"],
+      injectRegister: false, // Registered in Layout.astro
       manifest: {
         name: "1 Tools - Utility Tools",
         short_name: "1 Tools",
@@ -39,6 +38,46 @@ export default defineConfig({
         display: "standalone",
         start_url: "/",
         scope: "/",
+        id: "/",
+        launch_handler: { client_mode: "navigate-new" },
+        shortcuts: [
+          { name: "Open a file", url: "/open/", icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }] },
+          { name: "Notepad", url: "/text/notepad/", icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }] },
+          { name: "JSON Toolkit", url: "/converter/json/", icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }] },
+          { name: "PDF", url: "/pdf/", icons: [{ src: "/pwa-192x192.png", sizes: "192x192" }] },
+        ],
+        share_target: {
+          action: "/open/",
+          method: "POST",
+          enctype: "multipart/form-data",
+          params: {
+            title: "title",
+            text: "text",
+            url: "url",
+            files: [{ name: "files", accept: ["*/*"] }],
+          },
+        },
+        file_handlers: [
+          {
+            action: "/open/",
+            accept: {
+              "application/json": [".har", ".jsonl", ".ndjson", ".geojson"],
+              "application/gpx+xml": [".gpx"],
+              "application/pkix-cert": [".pem", ".crt", ".cer", ".der", ".csr"],
+              "application/vnd.apache.parquet": [".parquet"],
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+              "application/vnd.sqlite3": [".sqlite", ".sqlite3", ".db"],
+              "application/x-subrip": [".srt"],
+              "font/ttf": [".ttf", ".otf", ".woff", ".woff2"],
+              "image/svg+xml": [".svg"],
+              "model/gltf-binary": [".glb", ".gltf", ".stl", ".obj", ".step", ".stp"],
+              "text/csv": [".csv", ".tsv"],
+              "text/vtt": [".vtt"],
+              "text/x-patch": [".patch", ".diff"],
+            },
+          },
+        ],
         icons: [
           {
             src: "/pwa-64x64.png",
@@ -65,9 +104,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,ico,png,svg,woff2,wasm,jpg}"],
-        globIgnores: ["**/pandoc.wasm", "**/ffmpeg-core.wasm", "**/wasm/3d/**", "**/duckdb-*"],
-        maximumFileSizeToCacheInBytes: 30 * 1024 * 1024, // 30 MiB
+        importScripts: ["/share-target.js"],
+        // Keep the first visit small. Assets of a tool are cached when it is opened.
+        globPatterns: ["_astro/*.css", "favicon.*", "pwa-*.png", "manifest.webmanifest"],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
@@ -87,6 +126,22 @@ export default defineConfig({
                 statuses: [0, 200],
               },
               networkTimeoutSeconds: 3,
+            },
+          },
+          {
+            // File names contain a hash, so cached copies never go stale.
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/_astro/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "assets-cache",
+              expiration: {
+                maxEntries: 400,
+                maxAgeSeconds: 60 * 60 * 24 * 60, // 60 days
+                purgeOnQuotaError: true,
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
             },
           },
           {
