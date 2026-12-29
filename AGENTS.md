@@ -4,7 +4,7 @@ This file provides guidance for AI coding agents working in this repository.
 
 ## Project Overview
 
-A web-based collection of developer utility tools built with **Astro 5**, **Svelte 5**, and **Tailwind CSS 4**. Static site deployed to GitHub Pages.
+A web-based collection of developer utility tools built with **Astro 7**, **Svelte 5**, and **Tailwind CSS 4**. Static site deployed to GitHub Pages.
 
 ## Build/Lint/Test Commands
 
@@ -13,9 +13,11 @@ pnpm install          # Install dependencies
 pnpm dev              # Development server
 pnpm build            # Production build
 pnpm preview          # Preview production build
+pnpm test             # All unit tests (node:test)
+pnpm check:seo        # Check the built site in dist/ (run after pnpm build)
 ```
 
-**Note:** No test framework configured. Consider Vitest if adding tests.
+Tests use the Node test runner. Put logic in `src/lib/*.ts` and test it in `scripts/*.test.mjs`. `pnpm test` finds new files on its own and runs before every deploy.
 
 ## Project Structure
 
@@ -23,8 +25,10 @@ pnpm preview          # Preview production build
 src/
 ├── components/tools/    # Tool Svelte components (*Tool.svelte)
 ├── data/tools.ts        # Tool definitions and categories
+├── data/toolGuides.ts   # Help text and FAQ per tool
+├── lib/                 # Logic without UI, covered by scripts/*.test.mjs
 ├── layouts/Layout.astro # Main layout wrapper
-├── pages/tools/         # Tool pages (kebab-case filenames)
+├── pages/<category>/    # Tool pages (kebab-case filenames)
 └── styles/global.css    # CSS variables and global styles
 ```
 
@@ -73,8 +77,9 @@ Theme variables defined in `src/styles/global.css` for `:root` and `:root.dark`.
 ## Adding a New Tool
 
 1. Create component: `src/components/tools/[ToolName]Tool.svelte`
-2. Create page: `src/pages/tools/[tool-name].astro`
+2. Create page: `src/pages/[category]/[tool-name].astro`
 3. Register in `src/data/tools.ts` under appropriate category
+4. Add a guide in `src/data/toolGuides.ts`
 
 ### Tool Page Pattern
 
@@ -96,4 +101,4 @@ import MyTool from "../../components/tools/MyTool.svelte";
 
 ## Key Dependencies
 
-- `astro` ^5.x, `svelte` ^5.x (runes), `tailwindcss` ^4.x
+- `astro` ^7.x, `svelte` ^5.x (runes), `tailwindcss` ^4.x

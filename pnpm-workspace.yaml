@@ -12,3 +12,4 @@ minimumReleaseAgeExclude:
   - '@eigenpal/docx-editor-core@1.1.0'
   - '@eigenpal/docx-editor-i18n@1.1.0'
   - '@eigenpal/docx-editor-react@1.1.0'
+  - cron-js-wasm@0.2.0

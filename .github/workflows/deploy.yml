@@ -28,25 +28,7 @@ jobs:
           require-lockfile: true
 
       - name: Unit tests
-        run: |
-          pnpm test:ssh-keys
-          pnpm test:text-stats
-          pnpm test:password-strength
-          pnpm test:spreadsheet
-          pnpm test:js-playground
-          pnpm test:testers
-          pnpm test:model-formats
-          pnpm test:password-generator
-          pnpm test:music
-          pnpm test:docker-compose
-          pnpm test:binary-decode
-          pnpm test:openapi
-          pnpm test:systemd
-          pnpm test:gitignore
-          pnpm test:shamir
-          pnpm test:saml
-          pnpm test:easing
-          pnpm test:geo-tracks
+        run: pnpm test
 
       - name: Build
         run: pnpm build
@@ -55,9 +37,7 @@ jobs:
           PUBLIC_GA_ID: G-LBX88FMC3F
 
       - name: Check SEO invariants
-        run: |
-          pnpm test:seo
-          pnpm check:seo
+        run: pnpm check:seo
 
       - name: Add IndexNow verification
         run: echo "3184213cc7474de194cdb36d7cca5576" > ./dist/3184213cc7474de194cdb36d7cca5576.txt
