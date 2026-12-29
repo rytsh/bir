@@ -187,7 +187,7 @@ const rawCategories: Category[] = [
       {
         id: "code-screenshot",
         name: "Code Screenshot",
-        description: "Create beautiful code screenshots with syntax highlighting, multiple themes (Monokai, Dracula, Nord, GitHub), gradient backgrounds, window chrome styles, and export to PNG or SVG",
+        description: "Create beautiful code screenshots with syntax highlighting, multiple themes (Monokai, Dracula, Nord, GitHub), custom backgrounds, line highlighting, diff view, social media sizes, and export to PNG or SVG",
         icon: "📸",
         path: "/text/code-screenshot",
         keywords: "code screenshot, code image, carbon, ray.so, code to image, syntax highlighting, code snippet, code card, code export, beautiful code, code share",

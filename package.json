@@ -36,6 +36,7 @@
     "test:gitignore": "node --experimental-strip-types --test scripts/gitignore.test.mjs",
     "test:shamir": "node --experimental-strip-types --test scripts/shamir.test.mjs",
     "test:saml": "node --experimental-strip-types --test scripts/saml.test.mjs",
+    "test:code-screenshot": "node --experimental-strip-types --test scripts/code-screenshot.test.mjs",
     "test:easing": "node --experimental-strip-types --test scripts/easing.test.mjs",
     "test:geo-tracks": "node --experimental-strip-types --test scripts/geo-tracks.test.mjs",
     "test:password-generator": "node --experimental-strip-types --test scripts/password-generator.test.mjs",
