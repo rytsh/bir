@@ -65,7 +65,7 @@ export const convertersGuides: Record<string, ToolGuide> = {
     faq: [
       { question: "What does */5 * * * * mean?", answer: "It runs every 5 minutes. The five fields are minute, hour, day of month, month, and day of week." },
       { question: "Which time zone are the run times in?", answer: "The one in the Timezone setting: your browser's zone, UTC, or any zone such as Europe/Istanbul. Daylight saving time is included. Your own cron service normally uses the time zone of its server, so choose the same one." },
-      { question: "What if both day of month and day of week are set?", answer: "The job runs when either one matches. For example, 0 0 13 * 5 runs on every 13th and on every Friday. If one of the fields starts with *, such as */2, both must match. If your scheduler always needs both, choose “both match” above the results." },
+      { question: "What if both day of month and day of week are set?", answer: "This tool shows days that match both, so 0 0 13 * 5 means Friday the 13th. Standard cron, such as crontab on Linux and Kubernetes CronJobs, runs when either one matches: on every 13th and on every Friday. To see those runs, choose “either matches (standard cron)” above the results." },
       { question: "Are seconds or names such as MON supported?", answer: "No. Use five fields with numbers, where 0 is Sunday. Shortcuts such as @daily are not supported either." },
     ],
   },

@@ -36,7 +36,7 @@
 
   // Cron expression input
   let cronExpression = $state("");
-  let dayRule = $state<DayRule>("or");
+  let dayRule = $state<DayRule>("and");
 
   // Builder state
   type FieldMode = "every" | "specific" | "range" | "interval";
@@ -755,8 +755,8 @@
         bind:value={dayRule}
         class="px-2 py-1 bg-(--color-bg) border border-(--color-border) text-(--color-text) focus:border-(--color-text-light) outline-none cursor-pointer"
       >
-        <option value="or">either matches (standard cron)</option>
         <option value="and">both match</option>
+        <option value="or">either matches (standard cron)</option>
       </select>
     </div>
   {/if}

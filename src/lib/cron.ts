@@ -11,7 +11,7 @@ export const hasTwoDayLimits = (dayOfMonth: string, dayOfWeek: string): boolean 
  * Specs for cron-js-wasm. Both day fields must match within one spec, and several
  * specs are merged, so "or" becomes one spec per day field.
  */
-export function cronSpecs(expression: string, timeZone: string, dayRule: DayRule = "or"): string[] {
+export function cronSpecs(expression: string, timeZone: string, dayRule: DayRule = "and"): string[] {
   const [minute, hour, dayOfMonth, month, dayOfWeek] = expression.trim().split(/\s+/);
   const days = dayRule === "or" && hasTwoDayLimits(dayOfMonth, dayOfWeek)
     ? [[dayOfMonth, "*"], ["*", dayOfWeek]]
