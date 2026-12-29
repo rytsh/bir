@@ -1,5 +1,6 @@
 <script lang="ts">
   import { init, Cron } from "cron-js-wasm";
+  import { cronSpecs, hasTwoDayLimits, resolveTimeZone, type DayRule } from "../../lib/cron.ts";
 
   // WASM initialization state
   let wasmReady = $state(false);
@@ -8,7 +9,7 @@
   // Initialize WASM module on component mount
   $effect(() => {
     // @ts-expect-error - browser entry accepts optional wasmUrl, but types default to node
-    init("https://cdn.jsdelivr.net/npm/cron-js-wasm@0.0.2/wasm/module.wasm")
+    init("/wasm/cron.wasm")
       .then(() => {
         wasmReady = true;
       })
@@ -35,6 +36,7 @@
 
   // Cron expression input
   let cronExpression = $state("");
+  let dayRule = $state<DayRule>("or");
 
   // Builder state
   type FieldMode = "every" | "specific" | "range" | "interval";
@@ -162,7 +164,7 @@
   // Next 3 runs for the builder
   const builderNextRuns = $derived.by(() => {
     if (!wasmReady) return [];
-    return getNextRuns(builtExpression, 3, new Date());
+    return getNextRuns(builtExpression, 3, new Date(), "LOCAL");
   });
 
   // Which fields in the expression are non-wildcard (active)
@@ -445,7 +447,7 @@
     const hasDayOfWeek = fields[4] !== "*";
 
     if (hasDayOfMonth && hasDayOfWeek) {
-      desc += ` on day ${describeField(fields[2], daysOfMonth, "dayOfMonth")} and ${describeField(fields[4], daysOfWeek, "dayOfWeek")}`;
+      desc += ` on day ${describeField(fields[2], daysOfMonth, "dayOfMonth")} ${dayRule === "or" && hasTwoDayLimits(fields[2], fields[4]) ? "or" : "and"} ${describeField(fields[4], daysOfWeek, "dayOfWeek")}`;
     } else if (hasDayOfMonth) {
       desc += ` on day ${describeField(fields[2], daysOfMonth, "dayOfMonth")} of the month`;
     } else if (hasDayOfWeek) {
@@ -462,20 +464,22 @@
   }
 
   // Cache for Cron instances to avoid memory issues
-  let cronCache: { expr: string; cron: InstanceType<typeof Cron> } | null = null;
+  let cronCache: { key: string; cron: InstanceType<typeof Cron> } | null = null;
 
-  function getCron(expr: string): InstanceType<typeof Cron> {
-    if (!cronCache || cronCache.expr !== expr) {
-      cronCache = { expr, cron: new Cron(expr) };
+  function getCron(expr: string, timezone: string): InstanceType<typeof Cron> {
+    const specs = cronSpecs(expr, resolveTimeZone(timezone), dayRule);
+    const key = specs.join("\n");
+    if (cronCache?.key !== key) {
+      cronCache = { key, cron: new Cron(specs) };
     }
     return cronCache.cron;
   }
 
   // Get next N run times using cron-js-wasm
-  function getNextRuns(expr: string, count: number, startDate: Date): Date[] {
+  function getNextRuns(expr: string, count: number, startDate: Date, timezone: string): Date[] {
     if (!wasmReady) return [];
     try {
-      const cron = getCron(expr);
+      const cron = getCron(expr, timezone);
       const results = cron.nextN(count, startDate);
       // Filter out invalid dates (year 1970 means no result)
       return results.filter(d => d.getFullYear() > 1970);
@@ -485,10 +489,10 @@
   }
 
   // Get previous N run times using cron-js-wasm
-  function getPrevRuns(expr: string, count: number, startDate: Date): Date[] {
+  function getPrevRuns(expr: string, count: number, startDate: Date, timezone: string): Date[] {
     if (!wasmReady) return [];
     try {
-      const cron = getCron(expr);
+      const cron = getCron(expr, timezone);
       const results = cron.prevN(count, startDate);
       // Filter out invalid dates (year 1970 means no result)
       return results.filter(d => d.getFullYear() > 1970);
@@ -589,12 +593,12 @@
   // Reactivity automatically triggers on referenceTime, numNextRuns, numPrevRuns changes
   let nextRuns = $derived.by(() => {
     if (!parsed || !wasmReady) return [];
-    return getNextRuns(cronExpression, numNextRuns, referenceTime);
+    return getNextRuns(cronExpression, numNextRuns, referenceTime, effectiveTimezone);
   });
 
   let prevRuns = $derived.by(() => {
     if (!parsed || !wasmReady) return [];
-    return getPrevRuns(cronExpression, numPrevRuns, referenceTime);
+    return getPrevRuns(cronExpression, numPrevRuns, referenceTime, effectiveTimezone);
   });
 
   // ============================================================
@@ -613,10 +617,7 @@
     const hours = p.hours;
     const minuteCount = p.minutes.length;
 
-    // Standard Vixie-cron OR rule: if either dom or dow is restricted (not "*"),
-    // a day matches when EITHER matches. If both are "*", every day matches.
-    const domRestricted = p.fields[2] !== "*";
-    const dowRestricted = p.fields[4] !== "*";
+    const eitherDay = dayRule === "or" && hasTwoDayLimits(p.fields[2], p.fields[4]);
 
     // Iterate at most 365 days × 24 hours = 8760 cells.
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate());
@@ -630,11 +631,7 @@
       const dow = cur.getDay();
       const domMatch = domSet.has(dom);
       const dowMatch = dowSet.has(dow);
-      let dayMatches: boolean;
-      if (domRestricted && dowRestricted) dayMatches = domMatch || dowMatch;
-      else if (domRestricted) dayMatches = domMatch;
-      else if (dowRestricted) dayMatches = dowMatch;
-      else dayMatches = true;
+      const dayMatches = eitherDay ? domMatch || dowMatch : domMatch && dowMatch;
       if (!dayMatches) continue;
 
       const row = grid[dow];
@@ -678,11 +675,16 @@
   const heatmapMaxA = $derived(Math.max(1, ...heatmapA.flat()));
   const heatmapMaxB = $derived(Math.max(1, ...heatmapB.flat()));
 
+  const showDayRule = $derived.by(() => {
+    const compared = activeTab === "visualizer" && visualizerShowCompare ? parseCron(visualizerCompareDebounced) : null;
+    return [parsed, compared].some((item) => item && hasTwoDayLimits(item.fields[2], item.fields[4]));
+  });
+
   // Next runs uses WASM but is cheap (typically ≤ 200 runs requested).
   const visualizerNextRuns = $derived.by(() => {
     if (!parsed || !wasmReady) return [];
     const count = Math.max(1, Math.min(200, visualizerNextCount || 20));
-    return getNextRuns(cronExpression, count, referenceTime);
+    return getNextRuns(cronExpression, count, referenceTime, effectiveTimezone);
   });
 
   // Handle preset selection
@@ -744,6 +746,20 @@
       Visualizer
     </button>
   </div>
+
+  {#if showDayRule}
+    <div class="mb-4 px-4 py-2 bg-(--color-bg-alt) border border-(--color-border) flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+      <label for="day-rule" class="text-(--color-text-muted)">Day of month and day of week are both set. Run when</label>
+      <select
+        id="day-rule"
+        bind:value={dayRule}
+        class="px-2 py-1 bg-(--color-bg) border border-(--color-border) text-(--color-text) focus:border-(--color-text-light) outline-none cursor-pointer"
+      >
+        <option value="or">either matches (standard cron)</option>
+        <option value="and">both match</option>
+      </select>
+    </div>
+  {/if}
 
   {#if activeTab === "builder"}
     <!-- ============ BUILDER ============ -->
@@ -1391,7 +1407,7 @@
             </div>
           {:else}
             <div class="text-sm text-(--color-text-muted)">
-              No upcoming runs found within the next year.
+              No upcoming runs found.
             </div>
           {/if}
         </div>
@@ -1418,7 +1434,7 @@
             </div>
           {:else}
             <div class="text-sm text-(--color-text-muted)">
-              No previous runs found within the past year.
+              No previous runs found.
             </div>
           {/if}
         </div>

@@ -154,7 +154,7 @@ export default defineConfig({
           {
             src: "node_modules/cron-js-wasm/wasm/module.wasm",
             dest: "wasm",
-            rename: "cron.wasm",
+            rename: { stripBase: true, name: "cron.wasm" },
           },
           {
             src: "node_modules/pandoc-wasm/src/pandoc.wasm",
