@@ -34,6 +34,7 @@ server:
         path: /*
         middlewares:
           - cors
+          - rate_limit
           - service
 
 services:
