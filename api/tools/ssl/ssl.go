@@ -2,6 +2,7 @@ package ssl
 
 import (
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/pem"
 	"fmt"
 	"net"
@@ -49,6 +50,7 @@ type SSLResponse struct {
 	Protocol        string             `json:"protocol"`
 	CipherSuite     string             `json:"cipherSuite"`
 	Valid           bool               `json:"valid"`
+	VerifyError     string             `json:"verifyError,omitempty"`
 	DaysUntilExpiry int                `json:"daysUntilExpiry"`
 	Expired         bool               `json:"expired"`
 	Error           string             `json:"error,omitempty"`
@@ -120,8 +122,8 @@ func SSL(c *ada.Context) error {
 	daysUntilExpiry := int(leafCert.NotAfter.Sub(now).Hours() / 24)
 	expired := now.After(leafCert.NotAfter) || now.Before(leafCert.NotBefore)
 
-	// Check if certificate is valid for this domain
-	valid := leafCert.VerifyHostname(domain) == nil && !expired
+	// Check the dates, the domain name, and the chain up to a trusted authority
+	verifyError := verifyCertificate(state.PeerCertificates, domain)
 
 	// Build certificate info
 	certInfo := &CertificateInfo{
@@ -172,12 +174,25 @@ func SSL(c *ada.Context) error {
 		Chain:           chain,
 		Protocol:        tlsVersionString(state.Version),
 		CipherSuite:     tls.CipherSuiteName(state.CipherSuite),
-		Valid:           valid,
+		Valid:           verifyError == "",
+		VerifyError:     verifyError,
 		DaysUntilExpiry: daysUntilExpiry,
 		Expired:         expired,
 	}
 
 	return c.SetStatus(http.StatusOK).SendJSON(response)
+}
+
+func verifyCertificate(certs []*x509.Certificate, domain string) string {
+	intermediates := x509.NewCertPool()
+	for _, cert := range certs[1:] {
+		intermediates.AddCert(cert)
+	}
+
+	if _, err := certs[0].Verify(x509.VerifyOptions{DNSName: domain, Intermediates: intermediates}); err != nil {
+		return strings.TrimPrefix(err.Error(), "x509: ")
+	}
+	return ""
 }
 
 func cleanDomain(domain string) string {
