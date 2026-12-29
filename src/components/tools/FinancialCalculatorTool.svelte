@@ -1,4 +1,21 @@
 <script lang="ts">
+  import {
+    allowanceFor,
+    calcBracketTax,
+    calcContributions,
+    calcFormulaTax,
+    CUSTOM_PRESET,
+    defaultSalaryYear,
+    expatRulingPct,
+    findPreset,
+    germanSolidaritySurcharge,
+    nlCredit,
+    SALARY_PRESETS,
+    SALARY_YEARS,
+    type PayrollContribution,
+    type TaxBracket,
+  } from "../../lib/salary-tax.ts";
+
   type Tab = "loan" | "compound" | "savings" | "roi" | "retirement" | "salary";
 
   let tab = $state<Tab>("loan");
@@ -34,15 +51,17 @@
   let loanYears = $state(30);
   let extraPayment = $state(0);
 
-  // Tax deduction on interest paid (e.g. Netherlands hypotheekrenteaftrek ~36.97%,
+  // Tax deduction on interest paid (e.g. Netherlands hypotheekrenteaftrek up to 37.56% in 2026,
   // UK BTL relief, US mortgage interest deduction, etc.).
   let taxDeductionEnabled = $state(false);
-  let taxDeductionRate = $state(36.97); // % of interest refunded by govt
+  let taxDeductionRate = $state(37.56); // % of interest refunded by govt
 
   // Common presets for quick selection
   const taxPresets = [
-    { label: "🇳🇱 NL hypotheekrenteaftrek (low)", rate: 36.97 },
-    { label: "🇳🇱 NL hypotheekrenteaftrek (high)", rate: 49.5 },
+    { label: "🇳🇱 NL 2027, income above €39,337", rate: 38.02 },
+    { label: "🇳🇱 NL 2027, income up to €39,337", rate: 35.84 },
+    { label: "🇳🇱 NL 2026, income above €38,883", rate: 37.56 },
+    { label: "🇳🇱 NL 2026, income up to €38,883", rate: 35.75 },
     { label: "🇺🇸 US 22% bracket", rate: 22 },
     { label: "🇺🇸 US 24% bracket", rate: 24 },
     { label: "🇺🇸 US 32% bracket", rate: 32 },
@@ -316,146 +335,9 @@
   // -------- Salary Calculator (generic with country presets) --------
   type SalaryInputMode = "hourly" | "monthly" | "yearly";
 
-  interface TaxBracketDef {
-    upTo: number; // upper threshold of taxable income (use Infinity for "and above")
-    rate: number; // 0..1
-  }
-
-  interface SalaryPreset {
-    id: string;
-    name: string;
-    currency: string;
-    holidayAllowancePct: number;
-    monthsPerYear: number; // some countries pay 13/14 months
-    brackets: TaxBracketDef[];
-    // Optional flat tax credit (subtracted from tax owed)
-    flatCredit: number;
-    // Optional flat social-security rate applied on top of income tax (already included in NL preset)
-    socialRate: number;
-    // Country-specific extras
-    has30Ruling: boolean;
-    notes: string;
-  }
-
-  // Presets are approximations for orientation purposes only — not legal/tax advice.
-  const SALARY_PRESETS: SalaryPreset[] = [
-    {
-      id: "nl",
-      name: "🇳🇱 Netherlands (2024 Box 1)",
-      currency: "€",
-      holidayAllowancePct: 8,
-      monthsPerYear: 12,
-      brackets: [
-        { upTo: 75518, rate: 0.3697 },
-        { upTo: Infinity, rate: 0.495 },
-      ],
-      flatCredit: 0, // we use the dynamic NL credit functions when this preset is active
-      socialRate: 0,
-      has30Ruling: true,
-      notes: "Box 1 brackets include income tax + premiums volksverzekeringen. Algemene heffingskorting and arbeidskorting are computed dynamically.",
-    },
-    {
-      id: "nl-aow",
-      name: "🇳🇱 Netherlands AOW age (2024)",
-      currency: "€",
-      holidayAllowancePct: 8,
-      monthsPerYear: 12,
-      brackets: [
-        { upTo: 38098, rate: 0.1907 },
-        { upTo: 75518, rate: 0.3697 },
-        { upTo: Infinity, rate: 0.495 },
-      ],
-      flatCredit: 0,
-      socialRate: 0,
-      has30Ruling: false,
-      notes: "Reduced first-bracket rate at AOW state-pension age.",
-    },
-    {
-      id: "us",
-      name: "🇺🇸 USA (2024 federal, single)",
-      currency: "$",
-      holidayAllowancePct: 0,
-      monthsPerYear: 12,
-      brackets: [
-        { upTo: 11600, rate: 0.10 },
-        { upTo: 47150, rate: 0.12 },
-        { upTo: 100525, rate: 0.22 },
-        { upTo: 191950, rate: 0.24 },
-        { upTo: 243725, rate: 0.32 },
-        { upTo: 609350, rate: 0.35 },
-        { upTo: Infinity, rate: 0.37 },
-      ],
-      flatCredit: 0,
-      socialRate: 0.0765, // FICA approx (SS 6.2 + Medicare 1.45)
-      has30Ruling: false,
-      notes: "Federal brackets only (single filer). Excludes state/local taxes. Standard deduction is not auto-applied.",
-    },
-    {
-      id: "uk",
-      name: "🇬🇧 UK (2024/25, England)",
-      currency: "£",
-      holidayAllowancePct: 0,
-      monthsPerYear: 12,
-      brackets: [
-        { upTo: 12570, rate: 0 },     // personal allowance
-        { upTo: 50270, rate: 0.20 },  // basic
-        { upTo: 125140, rate: 0.40 }, // higher
-        { upTo: Infinity, rate: 0.45 }, // additional
-      ],
-      flatCredit: 0,
-      socialRate: 0.08, // employee NI (simplified)
-      has30Ruling: false,
-      notes: "Income tax + employee National Insurance (simplified). Excludes Scotland-specific bands.",
-    },
-    {
-      id: "de",
-      name: "🇩🇪 Germany (2024, single, simplified)",
-      currency: "€",
-      holidayAllowancePct: 0,
-      monthsPerYear: 12,
-      brackets: [
-        { upTo: 11604, rate: 0 },
-        { upTo: 17005, rate: 0.14 },
-        { upTo: 66760, rate: 0.30 },
-        { upTo: 277825, rate: 0.42 },
-        { upTo: Infinity, rate: 0.45 },
-      ],
-      flatCredit: 0,
-      socialRate: 0.20, // approx employee social contributions
-      has30Ruling: false,
-      notes: "Linear progressive zones approximated with flat brackets. Social contributions (~20%) are added separately.",
-    },
-    {
-      id: "tr",
-      name: "🇹🇷 Türkiye (2024)",
-      currency: "₺",
-      holidayAllowancePct: 0,
-      monthsPerYear: 12,
-      brackets: [
-        { upTo: 110000, rate: 0.15 },
-        { upTo: 230000, rate: 0.20 },
-        { upTo: 870000, rate: 0.27 },
-        { upTo: 3000000, rate: 0.35 },
-        { upTo: Infinity, rate: 0.40 },
-      ],
-      flatCredit: 0,
-      socialRate: 0.15, // SGK + işsizlik approx
-      has30Ruling: false,
-      notes: "Gelir vergisi tarifesi 2024 (ücret gelirleri).",
-    },
-    {
-      id: "custom",
-      name: "✏ Custom",
-      currency: "$",
-      holidayAllowancePct: 0,
-      monthsPerYear: 12,
-      brackets: [{ upTo: Infinity, rate: 0.25 }],
-      flatCredit: 0,
-      socialRate: 0,
-      has30Ruling: false,
-      notes: "Define your own brackets.",
-    },
-  ];
+  const salaryCountries = [...new Map(SALARY_PRESETS.map((preset) => [preset.country, preset.name])), [CUSTOM_PRESET.country, CUSTOM_PRESET.name]];
+  const currentYear = new Date().getFullYear();
+  const initialPreset = findPreset("nl", defaultSalaryYear(currentYear));
 
   let salaryInputMode = $state<SalaryInputMode>("yearly");
   let salaryHourly = $state(35);
@@ -464,52 +346,57 @@
   let salaryHoursPerWeek = $state(40);
   let salaryWeeksPerYear = $state(52);
 
-  let salaryPresetId = $state<string>("nl");
-  let salaryCurrency = $state("€");
-  let salaryHolidayAllowance = $state(8);
-  let salaryMonthsPerYear = $state(12);
-  let salaryFlatCredit = $state(0);
-  let salarySocialRate = $state(0); // %
-  let salaryBrackets = $state<TaxBracketDef[]>([
-    { upTo: 75518, rate: 0.3697 },
-    { upTo: Infinity, rate: 0.495 },
-  ]);
-  // 30% ruling (NL-style expat tax break) — usable on any preset if you want
+  let salaryCountry = $state(initialPreset.country);
+  let salaryYear = $state(initialPreset.year);
+  let salaryCurrency = $state(initialPreset.currency);
+  let salaryHolidayAllowance = $state(initialPreset.holidayAllowancePct);
+  let salaryMonthsPerYear = $state(initialPreset.monthsPerYear);
+  let salaryFlatCredit = $state(initialPreset.flatCredit);
+  let salaryDeduction = $state(initialPreset.deduction);
+  let salarySocialRate = $state(0); // extra %, on top of the preset contributions
+  let salaryContributions = $state<PayrollContribution[]>(initialPreset.contributions);
+  let salaryBrackets = $state<TaxBracket[]>(initialPreset.brackets.map((bracket) => ({ ...bracket })));
+  let salaryBracketsEdited = $state(false);
   let salary30Ruling = $state(false);
   let salary30Pct = $state(30);
-  let salary30StartYear = $state(new Date().getFullYear());
-  let salary30Phasing = $state(true);
-  // Whether to use NL-specific dynamic credits (algemene heffingskorting + arbeidskorting)
+  let salary30StartYear = $state(currentYear);
+  let salary30DutchRules = $state(true);
   let salaryUseNlCredits = $state(true);
 
-  // Apply preset → fills the editable fields with its defaults
-  function applyPreset(id: string) {
-    const p = SALARY_PRESETS.find((x) => x.id === id);
-    if (!p) return;
-    salaryPresetId = id;
-    salaryCurrency = p.currency;
-    salaryHolidayAllowance = p.holidayAllowancePct;
-    salaryMonthsPerYear = p.monthsPerYear;
-    salaryBrackets = p.brackets.map((b) => ({ ...b }));
-    salaryFlatCredit = p.flatCredit;
-    salarySocialRate = p.socialRate * 100;
-    salaryUseNlCredits = id === "nl" || id === "nl-aow";
-    if (!p.has30Ruling) salary30Ruling = false;
+  let activePreset = $derived(findPreset(salaryCountry, salaryYear));
+
+  function applyPreset(country: string, year: number): void {
+    const preset = findPreset(country, year);
+    salaryCountry = country;
+    salaryYear = year;
+    salaryCurrency = preset.currency;
+    salaryHolidayAllowance = preset.holidayAllowancePct;
+    salaryMonthsPerYear = preset.monthsPerYear;
+    salaryBrackets = preset.brackets.map((bracket) => ({ ...bracket }));
+    salaryBracketsEdited = false;
+    salaryFlatCredit = preset.flatCredit;
+    salaryDeduction = preset.deduction;
+    salaryContributions = preset.contributions;
+    salarySocialRate = 0;
+    salaryUseNlCredits = preset.nlCredits !== undefined;
+    if (!preset.rulingCap) salary30Ruling = false;
   }
 
   function addBracket() {
     const next = [...salaryBrackets];
     // Insert before Infinity bracket if present
     const infIdx = next.findIndex((b) => b.upTo === Infinity);
-    const newBracket: TaxBracketDef = { upTo: 100000, rate: 0.30 };
+    const newBracket: TaxBracket = { upTo: 100000, rate: 0.30 };
     if (infIdx >= 0) next.splice(infIdx, 0, newBracket);
     else next.push(newBracket);
     salaryBrackets = next;
+    salaryBracketsEdited = true;
   }
 
   function removeBracket(i: number) {
     if (salaryBrackets[i]?.upTo === Infinity) return;
     salaryBrackets = salaryBrackets.filter((_, idx) => idx !== i);
+    salaryBracketsEdited = true;
   }
 
   let salaryAnnualGross = $derived.by(() => {
@@ -518,50 +405,6 @@
     if (salaryInputMode === "monthly") return salaryMonthly * salaryMonthsPerYear;
     return salaryYearly;
   });
-
-  function calcBracketTax(taxable: number, brackets: TaxBracketDef[]) {
-    // Sort by upTo ascending just in case
-    const sorted = [...brackets].sort((a, b) => a.upTo - b.upTo);
-    if (!sorted.some((b) => b.upTo === Infinity)) {
-      sorted.push({ upTo: Infinity, rate: sorted[sorted.length - 1]?.rate ?? 0 });
-    }
-    const breakdown: { rate: number; amount: number; tax: number }[] = [];
-    let total = 0;
-    let prevCap = 0;
-    let remaining = taxable;
-    for (const b of sorted) {
-      if (remaining <= 0) break;
-      const span = b.upTo - prevCap;
-      if (span <= 0) {
-        prevCap = b.upTo;
-        continue;
-      }
-      const portion = Math.min(remaining, span);
-      const t = portion * b.rate;
-      breakdown.push({ rate: b.rate, amount: portion, tax: t });
-      total += t;
-      remaining -= portion;
-      prevCap = b.upTo;
-    }
-    return { tax: total, brackets: breakdown };
-  }
-
-  // NL-specific dynamic credits (kept for the NL preset)
-  function nlGeneralCredit(taxable: number): number {
-    const max = 3362;
-    if (taxable <= 24813) return max;
-    if (taxable >= 75518) return 0;
-    return Math.max(0, max - (taxable - 24813) * 0.0663);
-  }
-
-  function nlLaborCredit(income: number): number {
-    if (income <= 0) return 0;
-    if (income <= 11491) return income * 0.08425;
-    if (income <= 24821) return 968 + (income - 11491) * 0.31433;
-    if (income <= 39957) return 5158 + (income - 24821) * 0.02471;
-    if (income <= 124935) return Math.max(0, 5532 - (income - 39957) * 0.0651);
-    return 0;
-  }
 
   function salaryCalc() {
     const gross = salaryAnnualGross;
@@ -573,37 +416,39 @@
     let taxFreeRuling = 0;
     let rulingPhase = "";
     if (salary30Ruling) {
-      const yearsSince = new Date().getFullYear() - salary30StartYear;
-      let pct = salary30Pct;
-      if (salary30Phasing) {
-        if (yearsSince < 0) pct = salary30Pct;
-        else if (yearsSince < 2) { pct = salary30Pct; rulingPhase = `Year 1-2: ${salary30Pct}% tax-free`; }
-        else if (yearsSince < 4) { pct = Math.max(0, salary30Pct - 10); rulingPhase = `Year 3-4: ${pct}% tax-free (transition)`; }
-        else if (yearsSince < 5) { pct = Math.max(0, salary30Pct - 20); rulingPhase = `Year 5: ${pct}% tax-free`; }
-        else { pct = 0; rulingPhase = "Expired (max 5 years)"; }
-      } else {
-        rulingPhase = `${salary30Pct}% tax-free (no phasing)`;
-      }
-      taxFreeRuling = (totalGross * pct) / 100;
+      const taxYear = salaryYear || currentYear;
+      const pct = salary30DutchRules ? expatRulingPct(taxYear, salary30StartYear) : salary30Pct;
+      const cap = (salary30DutchRules && activePreset.rulingCap) || Infinity;
+      taxFreeRuling = (Math.min(totalGross, cap) * pct) / 100;
+      if (pct === 0) rulingPhase = `Not active in ${taxYear}: it runs for five years from the start year`;
+      else rulingPhase = `${pct}% tax-free${totalGross > cap ? ` on the first ${fmtMoney(cap, salaryCurrency)}` : ""}`;
     }
 
-    const taxable = Math.max(0, totalGross - taxFreeRuling);
+    const contributions = calcContributions(totalGross, salaryContributions);
+    const extraContribution = (totalGross * salarySocialRate) / 100;
+    const socialContribution = contributions.total + extraContribution;
 
-    // Income tax via brackets
-    const { tax: incomeTax, brackets } = calcBracketTax(taxable, salaryBrackets);
+    const allowance = allowanceFor(totalGross - taxFreeRuling, salaryDeduction, activePreset.deductionTaperFrom);
+    const taxable = Math.max(0, totalGross - taxFreeRuling - contributions.deductible - allowance);
 
-    // Credits
+    const useFormula = activePreset.formula !== undefined && !salaryBracketsEdited;
+    const { tax: incomeTax, rows: brackets } = useFormula
+      ? calcFormulaTax(taxable, salaryBrackets)
+      : calcBracketTax(taxable, salaryBrackets);
+
     let generalCredit = 0;
     let laborCredit = 0;
     if (salaryUseNlCredits) {
-      generalCredit = nlGeneralCredit(taxable);
-      laborCredit = nlLaborCredit(taxable);
+      const credits = activePreset.nlCredits ?? initialPreset.nlCredits;
+      if (credits) {
+        generalCredit = nlCredit(taxable, credits.general);
+        laborCredit = nlCredit(taxable, credits.labor);
+      }
     }
     const totalCredits = generalCredit + laborCredit + salaryFlatCredit;
-    const netIncomeTax = Math.max(0, incomeTax - totalCredits);
-
-    // Social security (extra rate on gross before deductions, simplified)
-    const socialContribution = (totalGross * salarySocialRate) / 100;
+    const owedIncomeTax = Math.max(0, incomeTax - totalCredits);
+    const solidaritySurcharge = activePreset.formula === "de-2026" ? germanSolidaritySurcharge(owedIncomeTax) : 0;
+    const netIncomeTax = owedIncomeTax + solidaritySurcharge;
 
     const netTax = netIncomeTax + socialContribution;
     const netAnnual = totalGross - netTax;
@@ -616,7 +461,7 @@
 
     const hpy = salaryHoursPerWeek * salaryWeeksPerYear;
     const grossHourly = gross / Math.max(hpy, 1);
-    const netHourly = (netAnnual - holiday) / Math.max(hpy, 1);
+    const netHourly = (netAnnual - netHoliday) / Math.max(hpy, 1);
 
     return {
       gross,
@@ -631,7 +476,10 @@
       laborCredit,
       flatCredit: salaryFlatCredit,
       totalCredits,
-      socialContribution,
+      allowance,
+      solidaritySurcharge,
+      contributionRows: contributions.rows,
+      extraContribution,
       socialRate: salarySocialRate,
       netIncomeTax,
       netTax,
@@ -650,8 +498,6 @@
   }
 
   let salaryResult = $derived(salaryCalc());
-
-  let activePreset = $derived(SALARY_PRESETS.find((p) => p.id === salaryPresetId));
 
   // -------- Helpers --------
   function fmtMoney(n: number, currency = "$"): string {
@@ -1236,12 +1082,26 @@
             <label for="sal-preset" class="block text-sm mb-1">Country / preset</label>
             <select
               id="sal-preset"
-              value={salaryPresetId}
-              onchange={(e) => applyPreset((e.target as HTMLSelectElement).value)}
+              value={salaryCountry}
+              onchange={(e) => applyPreset((e.target as HTMLSelectElement).value, salaryYear)}
               class="w-full px-3 py-2 bg-(--color-bg) border border-(--color-border) text-sm"
             >
-              {#each SALARY_PRESETS as p}
-                <option value={p.id}>{p.name}</option>
+              {#each salaryCountries as [id, name]}
+                <option value={id}>{name}</option>
+              {/each}
+            </select>
+          </div>
+          <div>
+            <label for="sal-year" class="block text-sm mb-1">Tax year</label>
+            <select
+              id="sal-year"
+              value={salaryYear}
+              disabled={salaryCountry === "custom"}
+              onchange={(e) => applyPreset(salaryCountry, Number((e.target as HTMLSelectElement).value))}
+              class="px-3 py-2 bg-(--color-bg) border border-(--color-border) text-sm disabled:opacity-50"
+            >
+              {#each SALARY_YEARS as year}
+                <option value={year}>{year}</option>
               {/each}
             </select>
           </div>
@@ -1251,9 +1111,12 @@
               class="w-20 px-3 py-2 bg-(--color-bg) border border-(--color-border) text-sm font-mono text-center" />
           </div>
         </div>
-        {#if activePreset}
-          <p class="text-xs text-(--color-text-light) mt-2">{activePreset.notes}</p>
-        {/if}
+        <p class="text-xs text-(--color-text-light) mt-2">
+          {activePreset.notes}
+          {#if activePreset.source}
+            <a href={activePreset.source} target="_blank" rel="noopener noreferrer" class="underline">Source</a>
+          {/if}
+        </p>
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1325,18 +1188,25 @@
               <p class="text-[10px] text-(--color-text-light) mt-0.5">NL: 8% vakantiegeld</p>
             </div>
             <div>
-              <label for="sal-soc" class="block text-sm mb-1">Social contribution %</label>
+              <label for="sal-soc" class="block text-sm mb-1">Extra contribution %</label>
               <input id="sal-soc" type="number" min="0" max="60" step="0.5" bind:value={salarySocialRate}
                 class="w-full px-3 py-2 bg-(--color-bg) border border-(--color-border) text-sm font-mono" />
-              <p class="text-[10px] text-(--color-text-light) mt-0.5">FICA, NI, SGK, etc.</p>
+              <p class="text-[10px] text-(--color-text-light) mt-0.5">On top of the preset, e.g. pension</p>
             </div>
+          </div>
+
+          <div>
+            <label for="sal-ded" class="block text-sm mb-1">Tax-free allowance ({salaryCurrency})</label>
+            <input id="sal-ded" type="number" min="0" step="50" bind:value={salaryDeduction}
+              class="w-full px-3 py-2 bg-(--color-bg) border border-(--color-border) text-sm font-mono" />
+            <p class="text-[10px] text-(--color-text-light) mt-0.5">Subtracted from income before tax</p>
           </div>
 
           <div>
             <label for="sal-fc" class="block text-sm mb-1">Flat tax credit ({salaryCurrency})</label>
             <input id="sal-fc" type="number" min="0" step="50" bind:value={salaryFlatCredit}
               class="w-full px-3 py-2 bg-(--color-bg) border border-(--color-border) text-sm font-mono" />
-            <p class="text-[10px] text-(--color-text-light) mt-0.5">Subtracted from tax owed (e.g. simple personal allowance)</p>
+            <p class="text-[10px] text-(--color-text-light) mt-0.5">Subtracted from the tax owed</p>
           </div>
 
           <!-- NL credits toggle -->
@@ -1346,7 +1216,7 @@
               <span class="text-sm">Apply NL dynamic credits (algemene heffingskorting + arbeidskorting)</span>
             </label>
             <p class="text-xs text-(--color-text-light) mt-1">
-              Auto-enabled for the NL presets. Income-dependent tax credits computed per the 2024 NL formulas.
+              Auto-enabled for the NL presets. Income-dependent tax credits calculated for the selected year.
             </p>
           </div>
 
@@ -1364,7 +1234,7 @@
               <div class="grid grid-cols-2 gap-3 mt-2">
                 <div>
                   <label for="sal-30p" class="block text-xs text-(--color-text-light) mb-1">Tax-free %</label>
-                  <input id="sal-30p" type="number" min="0" max="100" step="1" bind:value={salary30Pct}
+                  <input id="sal-30p" type="number" min="0" max="100" step="1" bind:value={salary30Pct} disabled={salary30DutchRules}
                     class="w-full px-3 py-2 bg-(--color-bg) border border-(--color-border) text-sm font-mono" />
                 </div>
                 <div>
@@ -1374,8 +1244,8 @@
                 </div>
               </div>
               <label class="flex items-center gap-2 cursor-pointer mt-2">
-                <input type="checkbox" bind:checked={salary30Phasing} class="accent-(--color-accent)" />
-                <span class="text-xs">Apply NL phasing (drops by 10pp every 2 years, expires after 5)</span>
+                <input type="checkbox" bind:checked={salary30DutchRules} class="accent-(--color-accent)" />
+                <span class="text-xs">Use the Dutch rules (30%, or 27% from 2027 if it started in 2024 or later, for five years)</span>
               </label>
             {/if}
           </div>
@@ -1427,6 +1297,12 @@
 
             <h4 class="text-sm font-medium mb-2">Tax & credits</h4>
             <div class="grid grid-cols-2 gap-2 text-sm">
+              {#if salaryResult.allowance > 0}
+                <div class="text-(--color-text-light)">Tax-free allowance:</div>
+                <div class="text-right font-mono">{fmtMoney(salaryResult.allowance, salaryResult.currency)}</div>
+              {/if}
+              <div class="text-(--color-text-light)">Taxable income:</div>
+              <div class="text-right font-mono">{fmtMoney(salaryResult.taxable, salaryResult.currency)}</div>
               <div class="text-(--color-text-light)">Income tax (gross):</div>
               <div class="text-right font-mono text-red-400">{fmtMoney(salaryResult.incomeTax, salaryResult.currency)}</div>
               {#if salaryResult.generalCredit > 0}
@@ -1441,11 +1317,19 @@
                 <div class="text-(--color-text-light)">− Flat tax credit:</div>
                 <div class="text-right font-mono text-green-500">{fmtMoney(salaryResult.flatCredit, salaryResult.currency)}</div>
               {/if}
+              {#if salaryResult.solidaritySurcharge > 0}
+                <div class="text-(--color-text-light)">+ Solidarity surcharge:</div>
+                <div class="text-right font-mono text-red-400">{fmtMoney(salaryResult.solidaritySurcharge, salaryResult.currency)}</div>
+              {/if}
               <div class="text-(--color-text-light)">Income tax owed:</div>
               <div class="text-right font-mono text-red-400">{fmtMoney(salaryResult.netIncomeTax, salaryResult.currency)}</div>
-              {#if salaryResult.socialContribution > 0}
-                <div class="text-(--color-text-light)">+ Social contribution ({salaryResult.socialRate}%):</div>
-                <div class="text-right font-mono text-red-400">{fmtMoney(salaryResult.socialContribution, salaryResult.currency)}</div>
+              {#each salaryResult.contributionRows as row}
+                <div class="text-(--color-text-light)">+ {row.label}:</div>
+                <div class="text-right font-mono text-red-400">{fmtMoney(row.amount, salaryResult.currency)}</div>
+              {/each}
+              {#if salaryResult.extraContribution > 0}
+                <div class="text-(--color-text-light)">+ Extra contribution ({salaryResult.socialRate}%):</div>
+                <div class="text-right font-mono text-red-400">{fmtMoney(salaryResult.extraContribution, salaryResult.currency)}</div>
               {/if}
               <div class="text-(--color-text-light) font-medium">Total deductions:</div>
               <div class="text-right font-mono font-medium text-red-400">{fmtMoney(salaryResult.netTax, salaryResult.currency)}</div>
@@ -1479,7 +1363,7 @@
       <!-- Editable bracket table -->
       <section class="mt-6 border border-(--color-border) bg-(--color-bg-alt) p-4">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-medium">Tax brackets ({activePreset?.name ?? "custom"})</h3>
+          <h3 class="text-sm font-medium">Tax brackets ({activePreset.name}{activePreset.year ? `, ${activePreset.year}` : ""})</h3>
           <button onclick={addBracket} class="px-3 py-1 text-xs border border-(--color-border) hover:bg-(--color-bg)">+ Add bracket</button>
         </div>
         <table class="w-full text-sm">
@@ -1510,6 +1394,7 @@
                         const v = parseFloat((e.target as HTMLInputElement).value);
                         salaryBrackets[i].upTo = Number.isFinite(v) ? v : 0;
                         salaryBrackets = [...salaryBrackets];
+                        salaryBracketsEdited = true;
                       }}
                       class="w-32 px-2 py-1 bg-(--color-bg) border border-(--color-border) text-sm font-mono"
                     />
@@ -1526,6 +1411,7 @@
                       const v = parseFloat((e.target as HTMLInputElement).value);
                       salaryBrackets[i].rate = Number.isFinite(v) ? v / 100 : 0;
                       salaryBrackets = [...salaryBrackets];
+                      salaryBracketsEdited = true;
                     }}
                     class="w-24 px-2 py-1 bg-(--color-bg) border border-(--color-border) text-sm font-mono"
                   />
@@ -1545,6 +1431,11 @@
             {/each}
           </tbody>
         </table>
+        {#if activePreset.formula}
+          <p class="text-xs text-(--color-text-light) mt-3">
+            Germany uses a formula, so the rates in the second and third rows are averages. The exact formula is used until you edit a bracket.
+          </p>
+        {/if}
         <p class="text-xs text-(--color-text-light) mt-3">
           Edit brackets above to model your local tax schedule. The last bracket should normally extend to infinity.
           All numbers are approximations for orientation — verify with your local tax authority for exact figures.
