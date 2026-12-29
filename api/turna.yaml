@@ -7,7 +7,7 @@ server:
       rate_limit:
         rate_limit:
           limit_type: realIP
-          request: 200
+          requests: 200
           duration: 1m
       cors:
         cors:

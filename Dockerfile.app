@@ -36,7 +36,7 @@ RUN case "${TARGETARCH}" in \
       arm64) TURNA_ARCH=arm64 ;; \
       *) echo "unsupported arch: ${TARGETARCH}" && exit 1 ;; \
     esac && \
-    curl -fSL https://github.com/rakunlabs/turna/releases/download/v0.9.12/turna_Linux_${TURNA_ARCH}.tar.gz | tar -xz --overwrite -C / turna
+    curl -fSL https://github.com/rakunlabs/turna/releases/download/v0.13.7/turna_Linux_${TURNA_ARCH}.tar.gz | tar -xz --overwrite -C / turna
 
 FROM gcr.io/distroless/static:nonroot
 
