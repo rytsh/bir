@@ -787,7 +787,7 @@
     statusMessage = "Loading ImageMagick...";
     const module = await import("@imagemagick/magick-wasm");
     
-    const wasmUrl = "https://unpkg.com/@imagemagick/magick-wasm@0.0.38/dist/magick.wasm";
+    const wasmUrl = "https://unpkg.com/@imagemagick/magick-wasm@0.0.44/dist/x86/magick.wasm";
     const wasmResponse = await fetch(wasmUrl);
     const wasmBytes = await wasmResponse.arrayBuffer();
     
