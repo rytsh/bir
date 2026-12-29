@@ -1,5 +1,6 @@
 <script lang="ts">
   import { parse } from "@plussub/srt-vtt-parser";
+  import { sanitizeSubtitle } from "../../lib/sanitize.ts";
 
   // Types
   type MediaType = "image" | "video" | "audio" | "none";
@@ -887,7 +888,7 @@
                   background-color: {subtitles.backgroundColor}{Math.round(subtitles.backgroundOpacity * 255).toString(16).padStart(2, '0')};
                 "
               >
-                {@html currentSubtitle.replace(/\n/g, "<br>")}
+                {@html sanitizeSubtitle(currentSubtitle)}
               </div>
             </div>
           {/if}

@@ -241,6 +241,7 @@
   <iframe
     bind:this={renderFrame}
     title="HTML render frame"
+    sandbox="allow-same-origin"
     class="absolute opacity-0 pointer-events-none"
     style="left: -10000px; top: 0; width: 800px; height: 1200px;"
   ></iframe>

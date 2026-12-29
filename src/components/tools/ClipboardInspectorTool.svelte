@@ -251,9 +251,12 @@
                     <div class="flex items-center justify-between">
                       <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium">Rendered Preview</span>
                     </div>
-                    <div class="p-3 bg-white border border-(--color-border) text-sm text-black overflow-auto max-h-48">
-                      {@html selectedFormat.html}
-                    </div>
+                    <iframe
+                      title="Rendered clipboard HTML"
+                      sandbox=""
+                      srcdoc={selectedFormat.html}
+                      class="w-full h-48 bg-white border border-(--color-border) resize-y"
+                    ></iframe>
                   </div>
                   <!-- Raw HTML source -->
                   <div class="flex flex-col gap-2">

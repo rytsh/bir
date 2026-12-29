@@ -1,6 +1,7 @@
 <script lang="ts">
   import { renderAsync } from "docx-preview";
   import TurndownService from "turndown";
+  import { removeUnsafeLinks } from "../../lib/sanitize.ts";
 
   let file = $state<File | null>(null);
   let fileName = $state("");
@@ -88,7 +89,9 @@
         renderFooters: true,
         renderFootnotes: true,
         renderEndnotes: true,
+        renderAltChunks: false, // Embedded HTML could run scripts
       });
+      removeUnsafeLinks(previewContainer);
 
       isRendered = true;
     } catch (e) {

@@ -11,6 +11,7 @@
   } from "../../lib/codemirror.js";
   import { onMount } from "svelte";
   import { renderMarkdown } from "../../lib/markdown.ts";
+  import { sanitizeHtml } from "../../lib/sanitize.ts";
 
   type ViewMode = "split" | "editor" | "preview";
 
@@ -189,7 +190,7 @@ sequenceDiagram
       mermaid.initialize({
         startOnLoad: false,
         theme: isDark ? "dark" : "default",
-        securityLevel: "loose",
+        securityLevel: "strict",
       });
       mermaidLoaded = true;
 
@@ -219,7 +220,7 @@ sequenceDiagram
 
   async function updatePreview(input: string): Promise<void> {
     try {
-      previewHtml = await renderMarkdown(input);
+      previewHtml = sanitizeHtml(await renderMarkdown(input));
       await new Promise((r) => setTimeout(r, 0));
       await highlightRenderedCodeBlocks();
       await renderMermaidBlocks();

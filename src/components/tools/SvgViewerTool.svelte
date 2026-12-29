@@ -8,6 +8,7 @@
     createTheme,
     editorHeightExtension,
   } from "../../lib/codemirror.ts";
+  import { svgImageUrl } from "../../lib/sanitize.ts";
 
   type ExportTab = "preview" | "colors" | "react-native" | "png" | "jpg" | "ico" | "data-uri";
   type BgPattern = "checkered" | "white" | "black" | "custom";
@@ -152,6 +153,7 @@
 
   const svgInfo = $derived.by(() => getSvgInfo());
   const isValid = $derived(svgCode.trim() === "" || svgInfo !== null);
+  const previewUrl = $derived(svgCode.trim() && isValid ? svgImageUrl(svgCode) : "");
 
   function normalizeHexColor(value: string): string | null {
     const trimmed = value.trim().toLowerCase();
@@ -1244,7 +1246,7 @@ export default SvgComponent;`;
                 <div
                   style="transform: {previewTransform}; transition: transform 0.2s ease; display: inline-block;"
                 >
-                  {@html svgCode}
+                  <img src={previewUrl} alt="SVG preview" class="max-w-none" />
                 </div>
               </div>
             {:else if !svgCode.trim()}
@@ -1417,7 +1419,7 @@ export default SvgComponent;`;
             style={pngTransparent ? checkeredBg : `background: ${pngBgColor};`}
           >
             {#if svgCode.trim() && isValid}
-              <div class="max-w-full max-h-full">{@html svgCode}</div>
+              <img src={previewUrl} alt="SVG preview" class="max-w-full max-h-full" />
             {/if}
           </div>
         </div>
@@ -1504,7 +1506,7 @@ export default SvgComponent;`;
             style="background: {jpgBgColor};"
           >
             {#if svgCode.trim() && isValid}
-              <div class="max-w-full max-h-full">{@html svgCode}</div>
+              <img src={previewUrl} alt="SVG preview" class="max-w-full max-h-full" />
             {/if}
           </div>
         </div>
@@ -1557,7 +1559,7 @@ export default SvgComponent;`;
             style={icoTransparent ? checkeredBg : `background: ${icoBgColor};`}
           >
             {#if svgCode.trim() && isValid}
-              <div class="max-w-full max-h-full">{@html svgCode}</div>
+              <img src={previewUrl} alt="SVG preview" class="max-w-full max-h-full" />
             {/if}
           </div>
         </div>

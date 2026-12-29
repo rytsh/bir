@@ -22,6 +22,8 @@
     type SelectionInfo,
   } from "../../lib/codemirror.js";
   import { registerPageMcp, type PageTool } from "../../lib/pageMcp.js";
+  import { renderMarkdown } from "../../lib/markdown.ts";
+  import { sanitizeHtml } from "../../lib/sanitize.ts";
   import { buildZip } from "./pdf/shared/zip-store";
 
   type NodeType = "folder" | "note" | "file";
@@ -255,7 +257,6 @@ console.log("Code blocks are highlighted");
   let programmatic = false;
   let mermaidLoaded = false;
   let hljs: typeof import("highlight.js") | undefined;
-  let comarkRender: ((markdown: string) => Promise<string>) | undefined;
   let fileLoadGeneration = 0;
   let openRequestGeneration = 0;
   let componentDisposed = false;
@@ -1255,20 +1256,6 @@ console.log("Code blocks are highlighted");
     return hljs;
   }
 
-  async function loadComarkRender(): Promise<(markdown: string) => Promise<string>> {
-    if (!comarkRender) {
-      const [{ createRender }, mathPlugin] = await Promise.all([
-        import("@comark/html"),
-        import("@comark/html/plugins/math"),
-      ]);
-      comarkRender = createRender({
-        plugins: [mathPlugin.default()],
-        components: { Math: mathPlugin.Math },
-      });
-    }
-    return comarkRender;
-  }
-
   function escapeHtml(value: string): string {
     return value.replace(/[&<>"']/g, (char) => htmlEscapes[char]);
   }
@@ -1300,7 +1287,7 @@ console.log("Code blocks are highlighted");
     try {
       const mermaidMod = await import("mermaid");
       const mermaid = mermaidMod.default;
-      mermaid.initialize({ startOnLoad: false, theme: isDark ? "dark" : "default", securityLevel: "loose" });
+      mermaid.initialize({ startOnLoad: false, theme: isDark ? "dark" : "default", securityLevel: "strict" });
       mermaidLoaded = true;
       for (let i = 0; i < mermaidBlocks.length; i++) {
         const codeEl = mermaidBlocks[i] as HTMLElement;
@@ -1327,8 +1314,7 @@ console.log("Code blocks are highlighted");
   async function updatePreview(input: string): Promise<void> {
     if (viewMode === "editor") return;
     try {
-      const render = await loadComarkRender();
-      previewHtml = await render(input);
+      previewHtml = sanitizeHtml(await renderMarkdown(input));
       await new Promise((r) => setTimeout(r, 0));
       await highlightRenderedCodeBlocks();
       await renderMermaidBlocks();
