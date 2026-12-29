@@ -27,14 +27,14 @@ jobs:
           cache: true
           require-lockfile: true
 
-      - name: Unit tests
-        run: pnpm test
-
       - name: Build
         run: pnpm build
         env:
           PUBLIC_VERSION: ${{ github.ref_name }}
           PUBLIC_GA_ID: G-LBX88FMC3F
+
+      - name: Unit tests
+        run: pnpm test
 
       - name: Check SEO invariants
         run: pnpm check:seo

@@ -17,7 +17,7 @@ pnpm test             # All unit tests (node:test)
 pnpm check:seo        # Check the built site in dist/ (run after pnpm build)
 ```
 
-Tests use the Node test runner. Put logic in `src/lib/*.ts` and test it in `scripts/*.test.mjs`. `pnpm test` finds new files on its own and runs before every deploy.
+Tests use the Node test runner. Put logic in `src/lib/*.ts` and test it in `scripts/*.test.mjs`. `pnpm test` finds new files on its own and runs before every deploy. One test reads the built site, so run `pnpm build` first in a fresh clone.
 
 ## Project Structure
 
