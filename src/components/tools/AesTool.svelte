@@ -1,17 +1,32 @@
 <script lang="ts">
-  import CryptoJS from "crypto-js";
+  import {
+    bytesToHex,
+    decodeCiphertext,
+    decryptAes,
+    decryptOpenSsl,
+    deriveFromPassword,
+    encodeBytes,
+    encryptAes,
+    encryptOpenSsl,
+    ivLength,
+    parseHexField,
+    randomBytes,
+    type AesMode,
+    type BytesFormat,
+    type KeyAndIv,
+  } from "../../lib/aes.ts";
 
   type Tab = "encrypt" | "decrypt";
-  type AesMode = "aes-256-cbc" | "aes-256-ctr" | "aes-256-gcm";
   type KeyMode = "password" | "openssl" | "raw";
-  type OutputFormat = "base64" | "hex";
 
   let activeTab = $state<Tab>("encrypt");
 
   // Shared config
   let aesMode = $state<AesMode>("aes-256-cbc");
   let keyMode = $state<KeyMode>("password");
-  let outputFormat = $state<OutputFormat>("base64");
+  let outputFormat = $state<BytesFormat>("base64");
+  let inputFormat = $state<BytesFormat | "auto">("auto");
+  let ctrPadding = $state(false);
 
   // Password-based key input
   let passphrase = $state("");
@@ -68,441 +83,62 @@
     error = "";
   };
 
-  const hexToBytes = (hex: string): Uint8Array => {
-    const clean = hex.replace(/\s/g, "");
-    const bytes = new Uint8Array(clean.length / 2);
-    for (let i = 0; i < clean.length; i += 2) {
-      bytes[i / 2] = parseInt(clean.substring(i, i + 2), 16);
+  const requirePassphrase = (): string => {
+    if (!passphrase) throw new Error("Please enter a passphrase.");
+    return passphrase;
+  };
+
+  const assertAvailable = (): void => {
+    if (!crypto.subtle) throw new Error("Encryption needs a secure page. Open this site over HTTPS or on localhost.");
+    if (keyMode === "openssl" && aesMode === "aes-256-gcm") {
+      throw new Error("OpenSSL/CryptoJS password mode is not supported with GCM. Use PBKDF2 or Raw Key + IV instead.");
     }
-    return bytes;
   };
 
-  const bytesToHex = (bytes: Uint8Array): string => {
-    return Array.from(bytes)
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  };
-
-  const generateRandom = (byteLength: number): Uint8Array => {
-    return crypto.getRandomValues(new Uint8Array(byteLength));
-  };
-
-  const wordArrayToUint8Array = (wordArray: CryptoJS.lib.WordArray): Uint8Array => {
-    const words = wordArray.words;
-    const sigBytes = wordArray.sigBytes;
-    const bytes = new Uint8Array(sigBytes);
-    for (let i = 0; i < sigBytes; i++) {
-      bytes[i] = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
-    }
-    return bytes;
-  };
-
-  const uint8ArrayToWordArray = (bytes: Uint8Array): CryptoJS.lib.WordArray => {
-    const words: number[] = [];
-    for (let i = 0; i < bytes.length; i += 4) {
-      let word = 0;
-      for (let j = 0; j < 4 && i + j < bytes.length; j++) {
-        word |= bytes[i + j] << (24 - j * 8);
-      }
-      words.push(word);
-    }
-    return CryptoJS.lib.WordArray.create(words, bytes.length);
-  };
-
-  const deriveKeyAndIv = (passphrase: string, salt: Uint8Array, iterations: number): { key: CryptoJS.lib.WordArray; iv: CryptoJS.lib.WordArray } => {
-    const saltWA = uint8ArrayToWordArray(salt);
-    const keySize = 256 / 32; // 8 words = 256 bits
-    const ivSize = 128 / 32; // 4 words = 128 bits
-    const derived = CryptoJS.PBKDF2(passphrase, saltWA, {
-      keySize: keySize + ivSize,
-      iterations: iterations,
-      hasher: CryptoJS.algo.SHA256,
-    });
-    const derivedBytes = wordArrayToUint8Array(derived);
-    const key = uint8ArrayToWordArray(derivedBytes.slice(0, 32));
-    const iv = uint8ArrayToWordArray(derivedBytes.slice(32, 48));
-    return { key, iv };
-  };
-
-  const encryptCbcCtr = (plaintext: string, mode: AesMode): void => {
-    const cryptoMode = mode === "aes-256-cbc" ? CryptoJS.mode.CBC : CryptoJS.mode.CTR;
-
+  const encrypt = async (): Promise<void> => {
+    assertAvailable();
     if (keyMode === "openssl") {
-      // OpenSSL/CryptoJS mode: pass passphrase as string, CryptoJS handles
-      // EVP_BytesToKey derivation, salt generation, and OpenSSL format output
-      if (!passphrase) {
-        error = "Please enter a passphrase.";
-        return;
-      }
-      const encrypted = CryptoJS.AES.encrypt(plaintext, passphrase, {
-        mode: cryptoMode,
-        padding: CryptoJS.pad.Pkcs7,
-      });
-      // .toString() returns Base64 with embedded "Salted__" + salt + ciphertext
-      encryptOutput = encrypted.toString();
-      // No separate salt/IV to display — they're embedded in the output
-      encryptSaltDisplay = "";
-      encryptIvDisplay = "";
-      encryptTagDisplay = "";
+      encryptOutput = encodeBytes(await encryptOpenSsl(encryptInput, requirePassphrase(), aesMode), outputFormat);
       return;
     }
 
-    let key: CryptoJS.lib.WordArray;
-    let iv: CryptoJS.lib.WordArray;
-
+    const size = ivLength(aesMode);
+    let keyAndIv: KeyAndIv;
+    let salt = "";
     if (keyMode === "password") {
-      if (!passphrase) {
-        error = "Please enter a passphrase.";
-        return;
-      }
-      const salt = generateRandom(16);
-      const derived = deriveKeyAndIv(passphrase, salt, iterations);
-      key = derived.key;
-      iv = derived.iv;
-      encryptSaltDisplay = bytesToHex(salt);
-      encryptIvDisplay = bytesToHex(wordArrayToUint8Array(iv));
+      const saltBytes = randomBytes(16);
+      keyAndIv = await deriveFromPassword(requirePassphrase(), saltBytes, iterations);
+      if (aesMode === "aes-256-gcm") keyAndIv.iv = randomBytes(size);
+      salt = bytesToHex(saltBytes);
     } else {
-      const cleanKey = rawKey.replace(/\s/g, "");
-      const cleanIv = rawIv.replace(/\s/g, "");
-      if (cleanKey.length !== 64) {
-        error = "Key must be exactly 64 hex characters (256 bits).";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanKey)) {
-        error = "Key must contain only hexadecimal characters.";
-        return;
-      }
-      if (cleanIv.length === 0) {
-        const ivBytes = generateRandom(16);
-        iv = uint8ArrayToWordArray(ivBytes);
-        encryptIvDisplay = bytesToHex(ivBytes);
-      } else if (cleanIv.length !== 32) {
-        error = "IV must be exactly 32 hex characters (128 bits).";
-        return;
-      } else {
-        if (!/^[0-9a-fA-F]+$/.test(cleanIv)) {
-          error = "IV must contain only hexadecimal characters.";
-          return;
-        }
-        iv = uint8ArrayToWordArray(hexToBytes(cleanIv));
-        encryptIvDisplay = cleanIv.toLowerCase();
-      }
-      key = uint8ArrayToWordArray(hexToBytes(cleanKey));
-      encryptSaltDisplay = "";
+      keyAndIv = { key: parseHexField(rawKey, 32, "Key"), iv: rawIv.trim() ? parseHexField(rawIv, size, "IV") : randomBytes(size) };
     }
 
-    const encrypted = CryptoJS.AES.encrypt(plaintext, key, {
-      iv: iv,
-      mode: cryptoMode,
-      padding: CryptoJS.pad.Pkcs7,
-    });
-
-    const ciphertextBytes = wordArrayToUint8Array(encrypted.ciphertext);
-    if (outputFormat === "base64") {
-      encryptOutput = btoa(String.fromCharCode(...ciphertextBytes));
-    } else {
-      encryptOutput = bytesToHex(ciphertextBytes);
-    }
-    encryptTagDisplay = "";
+    const { ciphertext, tag } = await encryptAes(encryptInput, aesMode, { ...keyAndIv, aad: aad.trim() });
+    encryptOutput = encodeBytes(ciphertext, outputFormat);
+    encryptSaltDisplay = salt;
+    encryptIvDisplay = bytesToHex(keyAndIv.iv);
+    encryptTagDisplay = tag ? bytesToHex(tag) : "";
   };
 
-  const decryptCbcCtr = (ciphertext: string, mode: AesMode): void => {
-    const cryptoMode = mode === "aes-256-cbc" ? CryptoJS.mode.CBC : CryptoJS.mode.CTR;
-
+  const decrypt = async (): Promise<void> => {
+    assertAvailable();
+    const ciphertext = decodeCiphertext(decryptInput, inputFormat);
     if (keyMode === "openssl") {
-      // OpenSSL/CryptoJS mode: pass ciphertext (Base64 with embedded Salted__ header)
-      // and passphrase as string — CryptoJS extracts salt, derives key+IV, decrypts
-      if (!passphrase) {
-        error = "Please enter a passphrase.";
-        return;
-      }
-      const decrypted = CryptoJS.AES.decrypt(ciphertext.trim(), passphrase, {
-        mode: cryptoMode,
-        padding: CryptoJS.pad.Pkcs7,
-      });
-      const result = decrypted.toString(CryptoJS.enc.Utf8);
-      if (!result) {
-        error = "Decryption failed. Check your passphrase and ciphertext.";
-        return;
-      }
-      decryptOutput = result;
+      decryptOutput = await decryptOpenSsl(ciphertext, requirePassphrase(), aesMode, ctrPadding);
       return;
     }
 
-    let key: CryptoJS.lib.WordArray;
-    let iv: CryptoJS.lib.WordArray;
-
-    let ciphertextBytes: Uint8Array;
-    try {
-      ciphertextBytes = decodeCiphertext(ciphertext);
-    } catch (e) {
-      error = e instanceof Error ? e.message : "Failed to decode ciphertext.";
-      return;
-    }
-
+    const size = ivLength(aesMode);
+    let keyAndIv: KeyAndIv;
     if (keyMode === "password") {
-      if (!passphrase) {
-        error = "Please enter a passphrase.";
-        return;
-      }
-      const cleanSalt = decryptSaltInput.replace(/\s/g, "");
-      if (cleanSalt.length !== 32) {
-        error = "Salt must be exactly 32 hex characters (128 bits). Use the salt from encryption.";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanSalt)) {
-        error = "Salt must contain only hexadecimal characters.";
-        return;
-      }
-      const salt = hexToBytes(cleanSalt);
-      const derived = deriveKeyAndIv(passphrase, salt, iterations);
-      key = derived.key;
-      iv = derived.iv;
+      keyAndIv = await deriveFromPassword(requirePassphrase(), parseHexField(decryptSaltInput, 16, "Salt"), iterations);
+      if (aesMode === "aes-256-gcm") keyAndIv.iv = parseHexField(decryptIvInput, size, "IV");
     } else {
-      const cleanKey = rawKey.replace(/\s/g, "");
-      const cleanIv = decryptIvInput.replace(/\s/g, "");
-      if (cleanKey.length !== 64) {
-        error = "Key must be exactly 64 hex characters (256 bits).";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanKey)) {
-        error = "Key must contain only hexadecimal characters.";
-        return;
-      }
-      if (cleanIv.length !== 32) {
-        error = "IV must be exactly 32 hex characters (128 bits). Use the IV from encryption.";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanIv)) {
-        error = "IV must contain only hexadecimal characters.";
-        return;
-      }
-      key = uint8ArrayToWordArray(hexToBytes(cleanKey));
-      iv = uint8ArrayToWordArray(hexToBytes(cleanIv));
+      keyAndIv = { key: parseHexField(rawKey, 32, "Key"), iv: parseHexField(decryptIvInput, size, "IV") };
     }
-
-    const ciphertextWA = uint8ArrayToWordArray(ciphertextBytes);
-    const cipherParams = CryptoJS.lib.CipherParams.create({
-      ciphertext: ciphertextWA,
-    });
-
-    const decrypted = CryptoJS.AES.decrypt(cipherParams, key, {
-      iv: iv,
-      mode: cryptoMode,
-      padding: CryptoJS.pad.Pkcs7,
-    });
-
-    const result = decrypted.toString(CryptoJS.enc.Utf8);
-    if (!result) {
-      error = "Decryption failed. Check your key, IV, and ciphertext.";
-      return;
-    }
-    decryptOutput = result;
-  };
-
-  const encryptGcm = async (plaintext: string): Promise<void> => {
-    if (keyMode === "openssl") {
-      error = "OpenSSL/CryptoJS password mode is not supported with GCM. Use PBKDF2 or Raw Key + IV instead.";
-      return;
-    }
-
-    let keyBytes: Uint8Array;
-    let ivBytes: Uint8Array;
-
-    if (keyMode === "password") {
-      if (!passphrase) {
-        error = "Please enter a passphrase.";
-        return;
-      }
-      const salt = generateRandom(16);
-      const derived = deriveKeyAndIv(passphrase, salt, iterations);
-      keyBytes = wordArrayToUint8Array(derived.key);
-      // GCM typically uses 12-byte IV for best performance
-      ivBytes = generateRandom(12);
-      encryptSaltDisplay = bytesToHex(salt);
-      encryptIvDisplay = bytesToHex(ivBytes);
-    } else {
-      const cleanKey = rawKey.replace(/\s/g, "");
-      if (cleanKey.length !== 64) {
-        error = "Key must be exactly 64 hex characters (256 bits).";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanKey)) {
-        error = "Key must contain only hexadecimal characters.";
-        return;
-      }
-      keyBytes = hexToBytes(cleanKey);
-
-      const cleanIv = rawIv.replace(/\s/g, "");
-      if (cleanIv.length === 0) {
-        ivBytes = generateRandom(12);
-        encryptIvDisplay = bytesToHex(ivBytes);
-      } else if (cleanIv.length !== 24) {
-        error = "IV for GCM must be exactly 24 hex characters (96 bits / 12 bytes).";
-        return;
-      } else {
-        if (!/^[0-9a-fA-F]+$/.test(cleanIv)) {
-          error = "IV must contain only hexadecimal characters.";
-          return;
-        }
-        ivBytes = hexToBytes(cleanIv);
-        encryptIvDisplay = cleanIv.toLowerCase();
-      }
-      encryptSaltDisplay = "";
-    }
-
-    const cryptoKey = await crypto.subtle.importKey("raw", keyBytes.buffer as ArrayBuffer, "AES-GCM", false, ["encrypt"]);
-    const encoder = new TextEncoder();
-    const plaintextBytes = encoder.encode(plaintext);
-
-    const algParams: AesGcmParams = {
-      name: "AES-GCM",
-      iv: ivBytes.buffer as ArrayBuffer,
-      tagLength: 128,
-    };
-    if (aad.trim()) {
-      algParams.additionalData = encoder.encode(aad.trim());
-    }
-
-    const encryptedBuffer = await crypto.subtle.encrypt(algParams, cryptoKey, plaintextBytes);
-    const encryptedBytes = new Uint8Array(encryptedBuffer);
-
-    // Web Crypto appends the tag to the ciphertext
-    const ciphertext = encryptedBytes.slice(0, encryptedBytes.length - 16);
-    const tag = encryptedBytes.slice(encryptedBytes.length - 16);
-
-    if (outputFormat === "base64") {
-      encryptOutput = btoa(String.fromCharCode(...ciphertext));
-    } else {
-      encryptOutput = bytesToHex(ciphertext);
-    }
-    encryptTagDisplay = bytesToHex(tag);
-  };
-
-  const decryptGcm = async (ciphertext: string): Promise<void> => {
-    if (keyMode === "openssl") {
-      error = "OpenSSL/CryptoJS password mode is not supported with GCM. Use PBKDF2 or Raw Key + IV instead.";
-      return;
-    }
-
-    let keyBytes: Uint8Array;
-    let ivBytes: Uint8Array;
-
-    let ciphertextBytes: Uint8Array;
-    try {
-      ciphertextBytes = decodeCiphertext(ciphertext);
-    } catch (e) {
-      error = e instanceof Error ? e.message : "Failed to decode ciphertext.";
-      return;
-    }
-
-    // Parse tag
-    const cleanTag = decryptTagInput.replace(/\s/g, "");
-    if (cleanTag.length !== 32) {
-      error = "Auth tag must be exactly 32 hex characters (128 bits). Use the tag from encryption.";
-      return;
-    }
-    if (!/^[0-9a-fA-F]+$/.test(cleanTag)) {
-      error = "Auth tag must contain only hexadecimal characters.";
-      return;
-    }
-    const tagBytes = hexToBytes(cleanTag);
-
-    if (keyMode === "password") {
-      if (!passphrase) {
-        error = "Please enter a passphrase.";
-        return;
-      }
-      const cleanSalt = decryptSaltInput.replace(/\s/g, "");
-      if (cleanSalt.length !== 32) {
-        error = "Salt must be exactly 32 hex characters (128 bits). Use the salt from encryption.";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanSalt)) {
-        error = "Salt must contain only hexadecimal characters.";
-        return;
-      }
-      const salt = hexToBytes(cleanSalt);
-      const derived = deriveKeyAndIv(passphrase, salt, iterations);
-      keyBytes = wordArrayToUint8Array(derived.key);
-
-      // Need IV for GCM decrypt
-      const cleanIv = decryptIvInput.replace(/\s/g, "");
-      if (cleanIv.length !== 24) {
-        error = "IV for GCM must be exactly 24 hex characters (96 bits / 12 bytes). Use the IV from encryption.";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanIv)) {
-        error = "IV must contain only hexadecimal characters.";
-        return;
-      }
-      ivBytes = hexToBytes(cleanIv);
-    } else {
-      const cleanKey = rawKey.replace(/\s/g, "");
-      if (cleanKey.length !== 64) {
-        error = "Key must be exactly 64 hex characters (256 bits).";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanKey)) {
-        error = "Key must contain only hexadecimal characters.";
-        return;
-      }
-      keyBytes = hexToBytes(cleanKey);
-
-      const cleanIv = decryptIvInput.replace(/\s/g, "");
-      if (cleanIv.length !== 24) {
-        error = "IV for GCM must be exactly 24 hex characters (96 bits / 12 bytes). Use the IV from encryption.";
-        return;
-      }
-      if (!/^[0-9a-fA-F]+$/.test(cleanIv)) {
-        error = "IV must contain only hexadecimal characters.";
-        return;
-      }
-      ivBytes = hexToBytes(cleanIv);
-    }
-
-    // Web Crypto expects ciphertext + tag concatenated
-    const combined = new Uint8Array(ciphertextBytes.length + tagBytes.length);
-    combined.set(ciphertextBytes);
-    combined.set(tagBytes, ciphertextBytes.length);
-
-    const cryptoKey = await crypto.subtle.importKey("raw", keyBytes.buffer as ArrayBuffer, "AES-GCM", false, ["decrypt"]);
-
-    const algParams: AesGcmParams = {
-      name: "AES-GCM",
-      iv: ivBytes.buffer as ArrayBuffer,
-      tagLength: 128,
-    };
-    if (aad.trim()) {
-      algParams.additionalData = new TextEncoder().encode(aad.trim());
-    }
-
-    const decryptedBuffer = await crypto.subtle.decrypt(algParams, cryptoKey, combined);
-    const decoder = new TextDecoder();
-    decryptOutput = decoder.decode(decryptedBuffer);
-  };
-
-  const decodeCiphertext = (input: string): Uint8Array => {
-    const trimmed = input.trim();
-    // Try base64 first
-    if (/^[A-Za-z0-9+/=]+$/.test(trimmed) && trimmed.length % 4 === 0) {
-      try {
-        const binary = atob(trimmed);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        return bytes;
-      } catch {
-        // Fall through to hex
-      }
-    }
-    // Try hex
-    const cleanHex = trimmed.replace(/\s/g, "");
-    if (/^[0-9a-fA-F]+$/.test(cleanHex) && cleanHex.length % 2 === 0) {
-      return hexToBytes(cleanHex);
-    }
-    throw new Error("Ciphertext must be valid Base64 or hexadecimal.");
+    const tag = aesMode === "aes-256-gcm" ? parseHexField(decryptTagInput, 16, "Auth tag") : undefined;
+    decryptOutput = await decryptAes(ciphertext, aesMode, { ...keyAndIv, aad: aad.trim(), tag, ctrPadding });
   };
 
   const handleEncrypt = async () => {
@@ -519,11 +155,7 @@
 
     encrypting = true;
     try {
-      if (aesMode === "aes-256-gcm") {
-        await encryptGcm(encryptInput);
-      } else {
-        encryptCbcCtr(encryptInput, aesMode);
-      }
+      await encrypt();
     } catch (e) {
       error = e instanceof Error ? e.message : "Encryption failed.";
     } finally {
@@ -542,11 +174,7 @@
 
     decrypting = true;
     try {
-      if (aesMode === "aes-256-gcm") {
-        await decryptGcm(decryptInput);
-      } else {
-        decryptCbcCtr(decryptInput, aesMode);
-      }
+      await decrypt();
     } catch (e) {
       error = e instanceof Error ? e.message : "Decryption failed. Check your inputs.";
     } finally {
@@ -555,14 +183,11 @@
   };
 
   const handleGenerateKey = () => {
-    const keyBytes = generateRandom(32);
-    rawKey = bytesToHex(keyBytes);
+    rawKey = bytesToHex(randomBytes(32));
   };
 
   const handleGenerateIv = () => {
-    const length = aesMode === "aes-256-gcm" ? 12 : 16;
-    const ivBytes = generateRandom(length);
-    rawIv = bytesToHex(ivBytes);
+    rawIv = bytesToHex(randomBytes(ivLength(aesMode)));
   };
 </script>
 
@@ -616,20 +241,36 @@
     </div>
 
     <div class="ml-auto flex items-end gap-3">
-      <!-- Output Format -->
-      <div>
-        <label for="output-format" class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-1">
-          Output
-        </label>
-        <select
-          id="output-format"
-          bind:value={outputFormat}
-          class="px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) cursor-pointer"
-        >
-          <option value="base64">Base64</option>
-          <option value="hex">Hex</option>
-        </select>
-      </div>
+      {#if activeTab === "encrypt"}
+        <div>
+          <label for="output-format" class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-1">
+            Output
+          </label>
+          <select
+            id="output-format"
+            bind:value={outputFormat}
+            class="px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) cursor-pointer"
+          >
+            <option value="base64">Base64</option>
+            <option value="hex">Hex</option>
+          </select>
+        </div>
+      {:else}
+        <div>
+          <label for="input-format" class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-1">
+            Input
+          </label>
+          <select
+            id="input-format"
+            bind:value={inputFormat}
+            class="px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) cursor-pointer"
+          >
+            <option value="auto">Detect</option>
+            <option value="base64">Base64</option>
+            <option value="hex">Hex</option>
+          </select>
+        </div>
+      {/if}
 
       {#if activeTab === "encrypt"}
         <button
@@ -694,7 +335,7 @@
           class="w-full px-3 py-2 border border-(--color-border) bg-(--color-bg-alt) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)"
         />
         <p class="mt-1 text-xs text-(--color-text-muted)">
-          Uses EVP_BytesToKey (MD5-based) key derivation — compatible with OpenSSL and CryptoJS.
+          Uses EVP_BytesToKey (MD5-based) key derivation — works with CryptoJS and <code>openssl enc -md md5</code>.
           Salt and IV are embedded in the ciphertext automatically.
         </p>
       </div>
@@ -889,6 +530,12 @@
 
           <!-- Decrypt parameters -->
           <div class="flex flex-col gap-2">
+            {#if aesMode === "aes-256-ctr"}
+              <label class="flex items-center gap-2 text-xs text-(--color-text-muted) cursor-pointer">
+                <input type="checkbox" bind:checked={ctrPadding} class="accent-(--color-accent)" />
+                Remove padding (for CryptoJS output, or text encrypted here before 2027)
+              </label>
+            {/if}
             {#if keyMode === "openssl"}
               <p class="text-xs text-(--color-text-muted)">
                 No additional parameters needed — salt and IV are extracted from the ciphertext automatically.
@@ -972,6 +619,6 @@
     <strong>GCM</strong> (Galois/Counter Mode) provides both encryption and authentication, ensuring data integrity.
     <strong>PBKDF2</strong> mode derives keys using PBKDF2 with SHA-256 and a configurable iteration count.
     <strong>OpenSSL/CryptoJS</strong> mode uses EVP_BytesToKey (MD5-based) key derivation, producing ciphertext in the standard OpenSSL "Salted__" format.
-    This mode is compatible with <code>openssl enc</code> and CryptoJS.
+    It works with CryptoJS and with <code>openssl enc -md md5</code>.
   </div>
 </div>
