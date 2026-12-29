@@ -14,6 +14,8 @@ import (
 
 const queryTimeout = 3 * time.Second
 
+var publicNameservers = []string{"1.1.1.1:53", "8.8.8.8:53"}
+
 var nameservers = sync.OnceValue(func() []string {
 	return loadNameservers("/etc/resolv.conf")
 })
@@ -30,7 +32,7 @@ func loadNameservers(path string) []string {
 	}
 
 	if len(servers) == 0 {
-		servers = []string{"1.1.1.1:53", "8.8.8.8:53"}
+		servers = publicNameservers
 	}
 
 	return servers
@@ -45,7 +47,7 @@ func lookupExtraRecords(ctx context.Context, domain string, records *DNSRecords,
 
 	for _, qtype := range []uint16{dns.TypeSOA, dns.TypeCAA, dns.TypeSRV, dns.TypeDS} {
 		wg.Go(func() {
-			answers, err := query(ctx, nameservers(), domain, qtype)
+			answers, err := lookupType(ctx, nameservers(), publicNameservers, domain, qtype)
 
 			mu.Lock()
 			defer mu.Unlock()
@@ -60,6 +62,17 @@ func lookupExtraRecords(ctx context.Context, domain string, records *DNSRecords,
 	}
 
 	wg.Wait()
+}
+
+// lookupType asks the public servers again when CAA or DS come back empty,
+// because some cloud resolvers return no records for these types without an error.
+func lookupType(ctx context.Context, servers, public []string, domain string, qtype uint16) ([]dns.RR, error) {
+	answers, err := query(ctx, servers, domain, qtype)
+	if len(answers) > 0 || (qtype != dns.TypeCAA && qtype != dns.TypeDS) {
+		return answers, err
+	}
+
+	return query(ctx, public, domain, qtype)
 }
 
 func query(ctx context.Context, servers []string, domain string, qtype uint16) ([]dns.RR, error) {

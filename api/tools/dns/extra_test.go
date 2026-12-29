@@ -80,3 +80,18 @@ func TestQueryErrors(t *testing.T) {
 		t.Fatal("expected an error")
 	}
 }
+
+func TestLookupTypeAsksPublicServers(t *testing.T) {
+	empty := []string{startServer(t, reply(t, dns.RcodeSuccess))}
+	public := []string{startServer(t, reply(t, dns.RcodeSuccess, `example.com. 60 IN CAA 0 issue "letsencrypt.org"`))}
+
+	answers, err := lookupType(context.Background(), empty, public, "example.com", dns.TypeCAA)
+	if err != nil || len(answers) != 1 {
+		t.Fatalf("expected the public answer: %v %v", answers, err)
+	}
+
+	answers, err = lookupType(context.Background(), empty, public, "example.com", dns.TypeSOA)
+	if err != nil || len(answers) != 0 {
+		t.Fatalf("SOA must not use the public servers: %v %v", answers, err)
+	}
+}
