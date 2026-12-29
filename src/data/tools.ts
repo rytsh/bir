@@ -73,6 +73,14 @@ const rawCategories: Category[] = [
         keywords: "font glyphs, font viewer, glyph viewer, font characters, unicode glyphs, unicode blocks, private use area, icon font viewer, character map, ttf viewer, otf viewer, woff viewer, woff2 viewer, ttc viewer, html entity, css escape",
       },
       {
+        id: "font-subset",
+        name: "Font Subsetter",
+        description: "Make fonts smaller by keeping only the characters you need, convert TTF, OTF, and WOFF to WOFF2, and copy the matching @font-face CSS",
+        icon: "✂️",
+        path: "/text/font-subset",
+        keywords: "font subsetter, subset font, reduce font size, ttf to woff2, otf to woff2, woff to woff2, woff2 to ttf, webfont generator, unicode-range, font converter, font optimizer, pyftsubset, turkish font subset",
+      },
+      {
         id: "lorem-ipsum",
         name: "Lorem Ipsum",
         description: "Generate lorem ipsum placeholder text with customizable word, sentence, or paragraph counts for mockups, wireframes, and design prototypes",
@@ -465,11 +473,11 @@ const rawCategories: Category[] = [
       },
       {
         id: "luhn",
-        name: "Luhn",
-        description: "Validate credit card numbers using the Luhn algorithm",
+        name: "Card, IBAN & ID Checker",
+        description: "Check card numbers, IBANs, Turkish identity (TCKN) and tax (VKN) numbers, and IMEIs. See the card network, bank, and the correct check digits, check many numbers at once, and generate test numbers",
         icon: "💳",
         path: "/codecs/luhn",
-        keywords: "luhn algorithm, credit card validator, luhn check, card validation, credit card checker, luhn checksum, payment validation",
+        keywords: "luhn algorithm, credit card validator, luhn check, card validation, iban checker, iban validator, iban doğrulama, tckn doğrulama, tc kimlik no doğrulama, tc kimlik algoritması, vkn doğrulama, vergi numarası doğrulama, imei check, test card number, test iban, mod 97",
       },
       {
         id: "morse",
@@ -518,6 +526,14 @@ const rawCategories: Category[] = [
         icon: "🧬",
         path: "/codecs/binary-decoder",
         keywords: "protobuf decoder, decode protobuf without schema, protobuf viewer, messagepack decoder, msgpack to json, cbor decoder, cbor to json, grpc decoder, protoc decode_raw, binary decoder",
+      },
+      {
+        id: "asn1-viewer",
+        name: "ASN.1 Viewer",
+        description: "Decode ASN.1 data in DER, BER, or PEM as a tree with names for object identifiers, and see the offset, length, and bytes of each element. Opens certificates, keys, CSRs, CRLs, PKCS#7, and PKCS#12 files",
+        icon: "🌲",
+        path: "/codecs/asn1",
+        keywords: "asn1 decoder, asn.1 viewer, der decoder, ber decoder, asn1 parser online, pem decoder, oid lookup, pkcs7 viewer, pkcs12 viewer, crl decoder, private key decoder, asn1js, dumpasn1, openssl asn1parse",
       },
       {
         id: "saml-decoder",
@@ -586,7 +602,7 @@ const rawCategories: Category[] = [
       {
         id: "key-generator",
         name: "RSA Key",
-        description: "Generate RSA public and private key pairs",
+        description: "Generate RSA key pairs from 2048 to 4096 bits in PEM format, with an optional passphrase that OpenSSL can read",
         icon: "🗝️",
         path: "/generators/key",
         keywords: "rsa key generator, rsa key pair, public key, private key, rsa encryption, ssl key, certificate generator, cryptographic key",
@@ -834,6 +850,14 @@ const rawCategories: Category[] = [
         keywords: "oauth, oauth2, oauth 2.0, authorization code, pkce, implicit, client credentials, device code, password grant, ropc, access token, refresh token, authorization, authentication, bearer token, openid connect, oidc, flow, grant type, test oauth, live testing",
       },
       {
+        id: "passkey",
+        name: "Passkey Tester",
+        description: "Create passkeys, sign in with them, and decode WebAuthn responses: flags, public key, attestation, signature, RP ID, and challenge, with checks that explain what is wrong",
+        icon: "👆",
+        path: "/network/passkey",
+        keywords: "passkey tester, webauthn debugger, webauthn test, passkey debugger, fido2, attestationobject decoder, authenticatordata decoder, clientdatajson, aaguid, security key test, yubikey test, cose key, verify webauthn signature",
+      },
+      {
         id: "sse-tester",
         name: "Server-Sent Events",
         description: "Connect to any Server-Sent Events (SSE) endpoint, listen to default and custom event types, view payloads with auto JSON formatting, filter, and copy. Useful for testing streaming APIs and live feeds.",
@@ -994,7 +1018,7 @@ const rawCategories: Category[] = [
       {
         id: "financial-calculator",
         name: "Financial Calculator",
-        description: "Multi-tab financial calculator: NL salary (hourly/monthly/yearly net pay with 30% ruling, vakantiegeld, heffingskortingen, 2024 brackets), loan/mortgage with annuity/linear/interest-only types and tax-deduction (hypotheekrenteaftrek), compound interest, savings goal solver, ROI with CAGR, and retirement planner",
+        description: "Multi-tab financial calculator: net salary for the Netherlands, USA, UK, Germany, and Türkiye with 2026 and 2027 tax brackets (hourly/monthly/yearly, Dutch 30% ruling, vakantiegeld, heffingskortingen), loan/mortgage with annuity/linear/interest-only types and tax-deduction (hypotheekrenteaftrek), compound interest, savings goal solver, ROI with CAGR, and retirement planner",
         icon: "💵",
         path: "/math/financial",
         keywords: "financial calculator, salary calculator, salaris berekenen, netherlands salary, NL salary, dutch tax calculator, 30 percent ruling, 30% ruling, expat ruling, vakantiegeld, heffingskorting, arbeidskorting, belastingdienst, hourly to yearly, gross to net, brutto netto, loan calculator, mortgage calculator, hypotheek, annuity, linear mortgage, interest-only, hypotheekrenteaftrek, mortgage interest deduction, amortization, compound interest, savings goal, roi calculator, cagr, retirement, 4 percent rule, future value",

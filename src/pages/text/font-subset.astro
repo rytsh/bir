@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import FontSubsetTool from "../../components/tools/FontSubsetTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/text/font-subset");
+---
+
+<Layout title="Font Subsetter and WOFF2 Converter" description={tool?.description} keywords={tool?.keywords} currentPath="/text/font-subset">
+  <h1 slot="navbar-title">Font Subsetter</h1>
+  <FontSubsetTool client:load />
+</Layout>

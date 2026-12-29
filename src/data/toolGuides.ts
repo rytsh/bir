@@ -1,20 +1,30 @@
-export interface ToolFaq {
-  question: string;
-  answer: string;
-}
+import { aiGuides } from "./guides/ai.ts";
+import { codecsGuides } from "./guides/codecs.ts";
+import { convertersGuides } from "./guides/converters.ts";
+import { electronicsGuides } from "./guides/electronics.ts";
+import { generatorsGuides } from "./guides/generators.ts";
+import { graphicsGuides } from "./guides/graphics.ts";
+import { mathGuides } from "./guides/math.ts";
+import { networkGuides } from "./guides/network.ts";
+import { partyGuides } from "./guides/party.ts";
+import { testerGuides } from "./guides/tester.ts";
+import { textGuides } from "./guides/text.ts";
+import { privacyAnswer, type ToolGuide } from "./guides/types.ts";
 
-export interface ToolGuide {
-  /** Search-friendly page title. The site name is appended automatically. */
-  title: string;
-  intro: string;
-  steps: string[];
-  faq: ToolFaq[];
-}
-
-const privacyAnswer =
-  "No. The tool runs entirely in your browser. Your input is processed locally and is never uploaded to a server.";
+export type { ToolFaq, ToolGuide } from "./guides/types.ts";
 
 export const toolGuides: Record<string, ToolGuide> = {
+  ...aiGuides,
+  ...codecsGuides,
+  ...convertersGuides,
+  ...electronicsGuides,
+  ...generatorsGuides,
+  ...graphicsGuides,
+  ...mathGuides,
+  ...networkGuides,
+  ...partyGuides,
+  ...testerGuides,
+  ...textGuides,
   "string-inspector": {
     title: "Invisible Character Detector – Find Zero-Width & Hidden Unicode",
     intro:

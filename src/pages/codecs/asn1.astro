@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Asn1ViewerTool from "../../components/tools/Asn1ViewerTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/codecs/asn1");
+---
+
+<Layout title="ASN.1 Viewer - DER, BER, and PEM Decoder" description={tool?.description} keywords={tool?.keywords} currentPath="/codecs/asn1">
+  <h1 slot="navbar-title">ASN.1 Viewer</h1>
+  <Asn1ViewerTool client:load />
+</Layout>

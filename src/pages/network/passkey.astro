@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PasskeyTool from "../../components/tools/PasskeyTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/network/passkey");
+---
+
+<Layout title="Passkey Tester and WebAuthn Debugger" description={tool?.description} keywords={tool?.keywords} currentPath="/network/passkey">
+  <h1 slot="navbar-title">Passkey Tester</h1>
+  <PasskeyTool client:load />
+</Layout>

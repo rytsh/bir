@@ -6,7 +6,7 @@ import { getToolByPath } from "../../data/tools";
 const tool = getToolByPath("/codecs/luhn");
 ---
 
-<Layout title="Luhn Validator - Credit Card Number Checker" description={tool?.description} keywords={tool?.keywords} currentPath="/codecs/luhn">
-  <h1 slot="navbar-title">Luhn Validator</h1>
+<Layout title="Card, IBAN, TCKN, VKN, and IMEI Checker" description={tool?.description} keywords={tool?.keywords} currentPath="/codecs/luhn">
+  <h1 slot="navbar-title">Card, IBAN & ID Checker</h1>
   <LuhnTool client:load />
 </Layout>
