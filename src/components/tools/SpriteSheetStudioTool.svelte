@@ -168,9 +168,9 @@
 
 <svelte:window onkeydown={shortcut} />
 <ToolWorkbench>
-  <div class="wb-toolbar" role="group" aria-label="Mode">
-    <button aria-pressed={mode === "pack"} disabled={busy} onclick={() => { mode = "pack"; frameIndex = 0; error = ""; }}>Pack sprites → atlas</button>
-    <button aria-pressed={mode === "slice"} disabled={busy} onclick={() => { mode = "slice"; frameIndex = 0; error = ""; }}>Slice sheet → frames</button>
+  <div class="wb-tabs" role="group" aria-label="Mode">
+    <button class="wb-plain" aria-pressed={mode === "pack"} disabled={busy} onclick={() => { mode = "pack"; frameIndex = 0; error = ""; }}>Pack sprites → atlas</button>
+    <button class="wb-plain" aria-pressed={mode === "slice"} disabled={busy} onclick={() => { mode = "slice"; frameIndex = 0; error = ""; }}>Slice sheet → frames</button>
     <span class="wb-spacer"></span>
     {#if hasInput}<button disabled={busy} onclick={clearAll}>Clear {mode === "pack" ? "sprites" : "sheet"}</button>{/if}
   </div>

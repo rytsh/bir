@@ -101,9 +101,9 @@
 <svelte:window onkeydown={onKey} />
 
 <ToolWorkbench>
-  <div class="wb-toolbar" role="group" aria-label="Signal">
-    <button aria-pressed={mode === "visual"} onclick={() => { mode = "visual"; reset(); }}>Visual</button>
-    <button aria-pressed={mode === "audio"} onclick={() => { mode = "audio"; reset(); }}>Sound</button>
+  <div class="wb-tabs" role="group" aria-label="Signal">
+    <button class="wb-plain" aria-pressed={mode === "visual"} onclick={() => { mode = "visual"; reset(); }}>Visual</button>
+    <button class="wb-plain" aria-pressed={mode === "audio"} onclick={() => { mode = "audio"; reset(); }}>Sound</button>
     <span class="wb-spacer"></span>
     <button onclick={reset} disabled={phase === "idle" && !times.length}><RotateCcw size={14} /> Reset</button>
   </div>

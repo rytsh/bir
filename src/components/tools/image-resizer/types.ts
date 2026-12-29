@@ -3,7 +3,8 @@ export type BackgroundMode = "transparent" | "white" | "custom";
 export type ResizeHandle = "n" | "e" | "s" | "w" | "nw" | "ne" | "sw" | "se";
 export type LayerDragMode = "move" | "scale" | "rotate";
 export type LayerKind = "image" | "text" | "path" | "effect";
-export type DrawTool = "select" | "pen" | "highlighter";
+export type DrawTool = "select" | "crop" | "pen" | "highlighter";
+export type ResizeMode = "image" | "canvas";
 export type EffectKind = "blur" | "crystal";
 
 export interface DrawingPoint {
@@ -24,6 +25,7 @@ export interface ImageLayer {
   scale: number;
   scaleY?: number;
   rotation: number;
+  flipX?: boolean;
   opacity: number;
   visible: boolean;
   text?: string;
@@ -82,6 +84,13 @@ export interface CanvasResizeSnapshot {
   startCanvasWidth: number;
   startCanvasHeight: number;
   startLayers: ImageLayer[];
+}
+
+export interface CropRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export interface DrawingSnapshot {

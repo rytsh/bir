@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { Copy, Crop, Download, Eye, EyeOff, FlipHorizontal2, FlipVertical2, Gem, Grid2x2, Highlighter, ImagePlus, Link2, Link2Off, Minus, MousePointer2, Pen, Plus, Redo2, RotateCw, Trash2, Type, Undo2 } from "@lucide/svelte";
   import type {
     BackgroundMode,
     CanvasResizeSnapshot,
+    CropRect,
     DrawingSnapshot,
     DrawTool,
     EditorSnapshot,
@@ -11,6 +13,7 @@
     LayerDragSnapshot,
     OutputFormat,
     ResizeHandle,
+    ResizeMode,
   } from "./types.ts";
   import {
     MAX_HISTORY_LENGTH,
@@ -32,9 +35,27 @@
     refreshGeneratedLayerAsset,
   } from "./utils.ts";
   import { applyEffectLayer } from "./effects.ts";
-  import { getLayerResizeUpdates } from "./layer-transform.ts";
+  import { flipLayers, getLayerResizeUpdates, rotateLayers, scaleLayers } from "./layer-transform.ts";
 
-  const ROTATION_PRESETS: number[] = [0, 90, 180, 270];
+  const SCALE_PRESETS: number[] = [25, 50, 75, 200];
+  const SIZE_PRESETS: { label: string; width: number; height: number }[] = [
+    { label: "Full HD 1920 × 1080", width: 1920, height: 1080 },
+    { label: "HD 1280 × 720", width: 1280, height: 720 },
+    { label: "Open Graph 1200 × 630", width: 1200, height: 630 },
+    { label: "Square 1080 × 1080", width: 1080, height: 1080 },
+    { label: "Portrait 1080 × 1350", width: 1080, height: 1350 },
+    { label: "Story 1080 × 1920", width: 1080, height: 1920 },
+    { label: "Icon 512 × 512", width: 512, height: 512 },
+  ];
+  const TOOLS: { id: DrawTool; label: string; icon: typeof Crop }[] = [
+    { id: "select", label: "Select", icon: MousePointer2 },
+    { id: "crop", label: "Crop", icon: Crop },
+    { id: "pen", label: "Pen", icon: Pen },
+    { id: "highlighter", label: "Highlighter", icon: Highlighter },
+  ];
+  const BUTTON = "inline-flex items-center justify-center gap-1.5 border border-(--color-border) px-2.5 py-1.5 text-xs font-medium text-(--color-text) transition-colors hover:bg-(--color-bg) disabled:cursor-not-allowed disabled:opacity-40";
+  const FIELD = "w-full border border-(--color-border) bg-(--color-bg) px-2 py-1.5 text-sm text-(--color-text) focus:border-(--color-accent) focus:outline-none";
+  const HEADING = "text-xs font-medium uppercase tracking-wider text-(--color-text-light)";
   const FRAME_HANDLES: ResizeHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
   const LAYER_SCALE_HANDLES: ResizeHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 
@@ -91,6 +112,15 @@
   let effectPreviewToken = 0;
   let lastPreviewSignature = "";
   let manualZoom = $state<number | null>(null);
+  let viewportWidth = $state<number>(0);
+  let viewportHeight = $state<number>(0);
+  let resizeMode = $state<ResizeMode>("image");
+  let cropRect = $state<CropRect | null>(null);
+  let cropStart: { x: number; y: number } | null = null;
+  let sourceName = $state<string>("");
+  let estimate = $state<string>("");
+  let estimateTimer: ReturnType<typeof setTimeout> | undefined;
+  let estimateRun = 0;
   let lastHistoryGroup: string | null = null;
   let lastHistoryTime = 0;
   const HISTORY_GROUP_MS = 600;
@@ -101,7 +131,7 @@
   let hasLayers = $derived(layers.length > 0);
   let canUndo = $derived(undoStack.length > 0);
   let canRedo = $derived(redoStack.length > 0);
-  let autoFitScale = $derived(Math.min(1, 780 / Math.max(canvasWidth, 1), 520 / Math.max(canvasHeight, 1)));
+  let autoFitScale = $derived(Math.min(1, Math.max(60, viewportWidth - 64) / Math.max(canvasWidth, 1), Math.max(60, viewportHeight - 64) / Math.max(canvasHeight, 1)));
   let previewScale = $derived(manualZoom ?? autoFitScale);
   let isDrawingMode = $derived(drawTool !== "select");
   let isExporting = $derived(outputAction !== null);
@@ -137,17 +167,22 @@
       const loadedImages = await Promise.all(imageFiles.map((file) => readImageFile(file)));
       if (loadedImages.length === 0) return;
 
-      if (layers.length > 0) saveHistorySnapshot();
+      const isFirst = layers.length === 0;
+      if (!isFirst) saveHistorySnapshot();
 
-      if (layers.length === 0) {
+      if (isFirst) {
+        sourceName = loadedImages[0].file.name.replace(/\.[^.]+$/, "");
+        manualZoom = null;
         canvasWidth = clampInteger(loadedImages[0].width, 1, MAX_OUTPUT_SIZE);
         canvasHeight = clampInteger(loadedImages[0].height, 1, MAX_OUTPUT_SIZE);
         updateCanvasAspectRatio();
       }
 
       const newLayers = loadedImages.map((loaded, index) => createImageLayer(loaded, canvasWidth, canvasHeight, layers.length + index));
+      // The first image is the picture being resized, so it covers the canvas.
+      if (isFirst) newLayers[0] = { ...newLayers[0], scale: canvasWidth / newLayers[0].naturalWidth, scaleY: canvasHeight / newLayers[0].naturalHeight };
       layers = [...layers, ...newLayers];
-      selectedLayerId = newLayers[newLayers.length - 1].id;
+      selectedLayerId = isFirst && newLayers.length === 1 ? null : newLayers[newLayers.length - 1].id;
       lastOutputSize = "";
       redoStack = [];
     } catch {
@@ -164,7 +199,7 @@
   function getFrameStyle(): string {
     const backgroundFill = getBackgroundFill();
     const backgroundStyle = backgroundFill ? `background-color: ${backgroundFill};` : "";
-    return `width: ${canvasWidth}px; height: ${canvasHeight}px; transform: scale(${previewScale}); ${backgroundStyle}`;
+    return `width: ${canvasWidth}px; height: ${canvasHeight}px; transform: scale(${previewScale}); --ui: ${1 / previewScale}; ${backgroundStyle}`;
   }
 
   function getFrameShellStyle(): string {
@@ -313,37 +348,71 @@
     applySnapshot(snapshot);
   }
 
-  function updateCanvasWidth(value: number): void {
+  function resizeCanvas(width: number, height: number): void {
+    const nextWidth = clampInteger(width, 1, MAX_OUTPUT_SIZE);
+    const nextHeight = clampInteger(height, 1, MAX_OUTPUT_SIZE);
+    if (nextWidth === canvasWidth && nextHeight === canvasHeight) return;
     saveHistorySnapshot("canvas-size");
-    const nextWidth = clampInteger(value, 1, MAX_OUTPUT_SIZE);
-
-    if (lockCanvasAspect) {
-      const ratio = getCanvasAspectRatio();
-      const nextHeight = clampInteger(nextWidth / ratio, 1, MAX_OUTPUT_SIZE);
-      canvasWidth = clampInteger(nextHeight * ratio, 1, MAX_OUTPUT_SIZE);
-      canvasHeight = nextHeight;
-    } else {
-      canvasWidth = nextWidth;
-      updateCanvasAspectRatio();
-    }
-
+    layers = resizeMode === "image"
+      ? scaleLayers(layers, nextWidth / canvasWidth, nextHeight / canvasHeight)
+      : layers.map((layer) => ({ ...layer, x: layer.x + (nextWidth - canvasWidth) / 2, y: layer.y + (nextHeight - canvasHeight) / 2 }));
+    canvasWidth = nextWidth;
+    canvasHeight = nextHeight;
+    cropRect = null;
     lastOutputSize = "";
   }
 
+  function updateCanvasWidth(value: number): void {
+    resizeCanvas(value, lockCanvasAspect ? value / getCanvasAspectRatio() : canvasHeight);
+    if (!lockCanvasAspect) updateCanvasAspectRatio();
+  }
+
   function updateCanvasHeight(value: number): void {
-    saveHistorySnapshot("canvas-size");
-    const nextHeight = clampInteger(value, 1, MAX_OUTPUT_SIZE);
+    resizeCanvas(lockCanvasAspect ? value * getCanvasAspectRatio() : canvasWidth, value);
+    if (!lockCanvasAspect) updateCanvasAspectRatio();
+  }
 
-    if (lockCanvasAspect) {
-      const ratio = getCanvasAspectRatio();
-      const nextWidth = clampInteger(nextHeight * ratio, 1, MAX_OUTPUT_SIZE);
-      canvasHeight = clampInteger(nextWidth / ratio, 1, MAX_OUTPUT_SIZE);
-      canvasWidth = nextWidth;
-    } else {
-      canvasHeight = nextHeight;
-      updateCanvasAspectRatio();
-    }
+  /** Fills a fixed size without distortion, trimming what does not fit. */
+  function applySizePreset(width: number, height: number): void {
+    saveHistorySnapshot();
+    const factor = Math.max(width / canvasWidth, height / canvasHeight);
+    layers = scaleLayers(layers, factor, factor).map((layer) => ({
+      ...layer,
+      x: layer.x + (width - canvasWidth * factor) / 2,
+      y: layer.y + (height - canvasHeight * factor) / 2,
+    }));
+    canvasWidth = width;
+    canvasHeight = height;
+    updateCanvasAspectRatio();
+    lastOutputSize = "";
+  }
 
+  function rotateCanvas(): void {
+    saveHistorySnapshot();
+    layers = rotateLayers(layers, canvasHeight);
+    [canvasWidth, canvasHeight] = [canvasHeight, canvasWidth];
+    updateCanvasAspectRatio();
+    lastOutputSize = "";
+  }
+
+  function flipCanvas(axis: "horizontal" | "vertical"): void {
+    saveHistorySnapshot();
+    layers = flipLayers(layers, canvasWidth, canvasHeight, axis);
+    lastOutputSize = "";
+  }
+
+  function applyCrop(): void {
+    if (!cropRect) return;
+    const { x, y } = cropRect;
+    const width = Math.max(1, Math.round(cropRect.width));
+    const height = Math.max(1, Math.round(cropRect.height));
+    saveHistorySnapshot();
+    layers = layers.map((layer) => ({ ...layer, x: layer.x - Math.round(x), y: layer.y - Math.round(y) }));
+    canvasWidth = width;
+    canvasHeight = height;
+    updateCanvasAspectRatio();
+    manualZoom = null;
+    setDrawTool("select");
     lastOutputSize = "";
   }
 
@@ -381,6 +450,7 @@
   function setDrawTool(value: DrawTool): void {
     drawTool = value;
     selectedLayerId = null;
+    cropRect = null;
   }
 
   function updateDrawColor(value: string): void {
@@ -576,6 +646,13 @@
     e.preventDefault();
     e.stopPropagation();
     selectedLayerId = null;
+    if (drawTool === "crop") {
+      cropStart = point;
+      cropRect = null;
+      window.addEventListener("pointermove", handleCropMove);
+      window.addEventListener("pointerup", stopCrop, { once: true });
+      return;
+    }
     activeDrawing = {
       tool: drawTool,
       points: [point],
@@ -585,6 +662,25 @@
 
     window.addEventListener("pointermove", handleDrawingMove);
     window.addEventListener("pointerup", stopDrawing, { once: true });
+  }
+
+  function handleCropMove(e: PointerEvent): void {
+    const point = getCanvasPoint(e);
+    if (!point || !cropStart) return;
+    const x = clampNumber(point.x, 0, canvasWidth);
+    const y = clampNumber(point.y, 0, canvasHeight);
+    const startX = clampNumber(cropStart.x, 0, canvasWidth);
+    const startY = clampNumber(cropStart.y, 0, canvasHeight);
+    let width = Math.abs(x - startX);
+    let height = Math.abs(y - startY);
+    if (e.shiftKey) width = height = Math.min(width, height);
+    cropRect = { x: x < startX ? startX - width : startX, y: y < startY ? startY - height : startY, width, height };
+  }
+
+  function stopCrop(): void {
+    cropStart = null;
+    window.removeEventListener("pointermove", handleCropMove);
+    if (cropRect && (cropRect.width < 2 || cropRect.height < 2)) cropRect = null;
   }
 
   function handleDrawingMove(e: PointerEvent): void {
@@ -768,11 +864,9 @@
     canvasWidth = nextWidth;
     canvasHeight = nextHeight;
     if (!lockCanvasAspect) updateCanvasAspectRatio();
-    layers = canvasResizeSnapshot.startLayers.map((layer) => ({
-      ...layer,
-      x: layer.x + layerOffsetX,
-      y: layer.y + layerOffsetY,
-    }));
+    layers = resizeMode === "image"
+      ? scaleLayers(canvasResizeSnapshot.startLayers, nextWidth / canvasResizeSnapshot.startCanvasWidth, nextHeight / canvasResizeSnapshot.startCanvasHeight)
+      : canvasResizeSnapshot.startLayers.map((layer) => ({ ...layer, x: layer.x + layerOffsetX, y: layer.y + layerOffsetY }));
     lastOutputSize = "";
   }
 
@@ -817,7 +911,7 @@
       ctx.globalAlpha = layer.opacity;
       ctx.translate(layer.x, layer.y);
       ctx.rotate((layer.rotation * Math.PI) / 180);
-      ctx.scale(layer.scale, getLayerScaleY(layer));
+      ctx.scale(layer.flipX ? -layer.scale : layer.scale, getLayerScaleY(layer));
       ctx.drawImage(img, -layer.naturalWidth / 2, -layer.naturalHeight / 2, layer.naturalWidth, layer.naturalHeight);
       ctx.restore();
     }
@@ -885,9 +979,9 @@
 
       lastOutputSize = formatFileSize(blob.size);
       link.href = objectUrl;
-      link.download = `image-composition-${canvasWidth}x${canvasHeight}.${outputFormat}`;
+      link.download = `${sourceName || "image"}-${canvasWidth}x${canvasHeight}.${outputFormat === "jpeg" ? "jpg" : outputFormat}`;
       link.click();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } catch {
       errorMessage = "Could not download this image. Try a smaller canvas or fewer layers.";
     } finally {
@@ -943,8 +1037,14 @@
       return;
     }
 
+    if (e.key === "Enter" && cropRect) {
+      e.preventDefault();
+      applyCrop();
+      return;
+    }
+
     if (e.key === "Escape") {
-      if (isDrawingMode) drawTool = "select";
+      if (isDrawingMode) setDrawTool("select");
       deselectLayer();
       return;
     }
@@ -966,9 +1066,32 @@
     }
   }
 
+  function handlePaste(e: ClipboardEvent): void {
+    if (isEditableTarget(e.target)) return;
+    const files = Array.from(e.clipboardData?.files ?? []).filter((file) => file.type.startsWith("image/"));
+    if (files.length === 0) return;
+    e.preventDefault();
+    addFiles(files);
+  }
+
+  async function updateEstimate(): Promise<void> {
+    const run = ++estimateRun;
+    try {
+      const canvas = await renderImageCanvas();
+      const blob = await canvasToBlob(canvas, `image/${outputFormat}`, outputFormat === "png" ? undefined : quality / 100);
+      if (run === estimateRun) estimate = formatFileSize(blob.size);
+    } catch {
+      if (run === estimateRun) estimate = "";
+    }
+  }
+
   $effect(() => {
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    void [layers, canvasWidth, canvasHeight, outputFormat, quality, backgroundMode, backgroundColor];
+    estimate = "";
+    estimateRun++;
+    clearTimeout(estimateTimer);
+    if (layers.length > 0 && canvasWidth * canvasHeight <= 25_000_000) estimateTimer = setTimeout(updateEstimate, 500);
+    return () => clearTimeout(estimateTimer);
   });
 
   $effect(() => {
@@ -1013,171 +1136,82 @@
     effectPreviews = {};
     lastPreviewSignature = "";
     manualZoom = null;
+    cropRect = null;
+    sourceName = "";
     window.removeEventListener("pointermove", handleDrawingMove);
   }
 </script>
 
-<div class="h-full min-h-0 flex flex-col gap-4">
+<svelte:window onkeydown={handleKeyDown} onpaste={handlePaste} />
+
+<div class="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full" role="presentation" ondrop={handleDrop} ondragover={handleDragOver}>
+  <input bind:this={fileInput} type="file" accept="image/*" multiple onchange={handleFileChange} class="hidden" />
+
   {#if errorMessage}
-    <div class="mb-4 p-3 border border-red-500 bg-red-500/10 text-red-500 text-sm">
-      {errorMessage}
+    <div class="border border-(--color-error-border) bg-(--color-error-bg) p-3 text-sm text-(--color-error-text)" role="alert">{errorMessage}</div>
+  {/if}
+
+  <div class="flex flex-wrap items-center gap-2 border border-(--color-border) bg-(--color-bg-alt) p-2">
+    <button onclick={() => fileInput?.click()} class="inline-flex items-center gap-1.5 bg-(--color-accent) px-3 py-1.5 text-xs font-medium text-(--color-btn-text) transition-colors hover:bg-(--color-accent-hover)">
+      <ImagePlus size={15} /> {hasLayers ? "Add image" : "Open image"}
+    </button>
+    <span class="h-6 w-px bg-(--color-border)"></span>
+    <div class="flex" role="group" aria-label="Tool">
+      {#each TOOLS as tool (tool.id)}
+        <button
+          onclick={() => setDrawTool(tool.id)}
+          disabled={!hasLayers}
+          aria-pressed={drawTool === tool.id}
+          class="-ml-px inline-flex items-center gap-1.5 border border-(--color-border) px-2.5 py-1.5 text-xs font-medium transition-colors first:ml-0 disabled:cursor-not-allowed disabled:opacity-40 {drawTool === tool.id && hasLayers ? 'bg-(--color-accent) text-(--color-btn-text)' : 'text-(--color-text) hover:bg-(--color-bg)'}"
+        >
+          <tool.icon size={14} /> <span class="max-sm:hidden">{tool.label}</span>
+        </button>
+      {/each}
+    </div>
+    <button onclick={addTextAnnotation} disabled={!hasLayers} class={BUTTON}><Type size={14} /> Text</button>
+    <button onclick={() => addEffectPatch("blur")} disabled={!hasLayers} class={BUTTON}><Grid2x2 size={14} /> Blur</button>
+    <button onclick={() => addEffectPatch("crystal")} disabled={!hasLayers} class={BUTTON}><Gem size={14} /> Glass</button>
+    <span class="flex-1"></span>
+    <button onclick={undo} disabled={!canUndo} class={BUTTON} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 size={15} /></button>
+    <button onclick={redo} disabled={!canRedo} class={BUTTON} aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><Redo2 size={15} /></button>
+    <button onclick={clearAll} disabled={!hasLayers} class={BUTTON}>Clear</button>
+  </div>
+
+  {#if drawTool === "crop" && hasLayers}
+    <div class="flex flex-wrap items-center gap-3 border border-(--color-border) bg-(--color-bg-alt) px-3 py-2 text-xs text-(--color-text-muted)">
+      <span>{cropRect ? `${Math.round(cropRect.width)} × ${Math.round(cropRect.height)} px` : "Drag over the area to keep. Hold Shift for a square."}</span>
+      <span class="flex-1"></span>
+      <button onclick={() => setDrawTool("select")} class={BUTTON}>Cancel</button>
+      <button onclick={applyCrop} disabled={!cropRect} class="bg-(--color-accent) px-3 py-1.5 font-medium text-(--color-btn-text) disabled:opacity-40">Apply crop</button>
+    </div>
+  {:else if isDrawingMode && hasLayers}
+    <div class="flex flex-wrap items-center gap-3 border border-(--color-border) bg-(--color-bg-alt) px-3 py-2 text-xs text-(--color-text-muted)">
+      <label class="flex items-center gap-2">Color
+        <input type="color" value={drawTool === "pen" ? penColor : highlighterColor} oninput={(e) => updateDrawColor(e.currentTarget.value)} class="h-7 w-10 cursor-pointer border border-(--color-border) bg-(--color-bg)" />
+      </label>
+      <label class="flex items-center gap-2">Size {drawTool === "pen" ? penWidth : highlighterWidth}px
+        <input type="range" min="2" max="64" value={drawTool === "pen" ? penWidth : highlighterWidth} oninput={(e) => updateDrawWidth(e.currentTarget.valueAsNumber)} class="w-32 accent-(--color-accent)" />
+      </label>
     </div>
   {/if}
 
-  <input
-    bind:this={fileInput}
-    type="file"
-    accept="image/*"
-    multiple
-    onchange={handleFileChange}
-    class="hidden"
-  />
-
-  <div class="border border-(--color-border) bg-(--color-bg-alt)">
-    <div class="flex flex-wrap items-end gap-3 p-3 border-b border-(--color-border)">
-      <div class="flex flex-wrap gap-2">
-        <button onclick={() => fileInput?.click()} class="px-3 py-2 bg-(--color-accent) text-(--color-btn-text) text-sm font-medium hover:bg-(--color-accent-hover) transition-colors">
-          Import Images
-        </button>
-        <button onclick={downloadImage} disabled={!hasLayers || isExporting} class="px-3 py-2 border border-(--color-border) text-(--color-text) text-sm font-medium hover:bg-(--color-bg) disabled:opacity-40 transition-colors">
-          {outputAction === "download" ? "Downloading..." : `Download${lastOutputSize ? ` (${lastOutputSize})` : ""}`}
-        </button>
-        <button onclick={copyImageToClipboard} disabled={!hasLayers || isExporting} class="px-3 py-2 border border-(--color-border) text-(--color-text) text-sm font-medium hover:bg-(--color-bg) disabled:opacity-40 transition-colors">
-          {outputAction === "copy" ? "Copying..." : "Copy Clipboard"}
-        </button>
-      </div>
-
-      <div class="h-9 w-px bg-(--color-border) hidden lg:block"></div>
-
-      <div class="flex flex-wrap items-end gap-2">
-        <div>
-          <label class="text-[11px] uppercase tracking-wider text-(--color-text-muted) block mb-1">Markup</label>
-          <div class="flex flex-wrap gap-1">
-            <button onclick={() => setDrawTool("select")} class={`px-2 py-1.5 text-xs border transition-colors ${drawTool === "select" ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`}>
-              Select
-            </button>
-            <button onclick={() => setDrawTool("pen")} class={`px-2 py-1.5 text-xs border transition-colors ${drawTool === "pen" ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`}>
-              Pen
-            </button>
-            <button onclick={() => setDrawTool("highlighter")} class={`px-2 py-1.5 text-xs border transition-colors ${drawTool === "highlighter" ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`}>
-              Highlighter
-            </button>
-            <button onclick={addTextAnnotation} class="px-2 py-1.5 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              Text
-            </button>
-            <button onclick={() => addEffectPatch("blur")} class="px-2 py-1.5 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              Blur Box
-            </button>
-            <button onclick={() => addEffectPatch("crystal")} class="px-2 py-1.5 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              Crystal Glass
-            </button>
-          </div>
-        </div>
-
-        {#if isDrawingMode}
-          <div class="flex items-end gap-2 pl-1">
-            <input type="color" value={drawTool === "pen" ? penColor : highlighterColor} oninput={(e) => updateDrawColor((e.target as HTMLInputElement).value)} class="h-9 w-11 border border-(--color-border) bg-(--color-bg) cursor-pointer" />
-            <div>
-              <label class="text-[11px] uppercase tracking-wider text-(--color-text-muted) block mb-1">Size</label>
-              <input type="range" min="2" max="64" value={drawTool === "pen" ? penWidth : highlighterWidth} oninput={(e) => updateDrawWidth(parseFloat((e.target as HTMLInputElement).value) || 2)} class="w-20 accent-(--color-accent)" />
-            </div>
-          </div>
-        {/if}
-      </div>
-
-      <div class="h-9 w-px bg-(--color-border) hidden md:block"></div>
-
-      <div class="flex flex-wrap items-end gap-2">
-        <div>
-          <label class="text-[11px] uppercase tracking-wider text-(--color-text-muted) block mb-1">Width</label>
-          <input type="number" min="1" max={MAX_OUTPUT_SIZE} value={canvasWidth} oninput={(e) => updateCanvasWidth(parseInt((e.target as HTMLInputElement).value) || 1)} class="w-24 px-2 py-1.5 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)" />
-        </div>
-        <button onclick={toggleCanvasAspect} class="h-9 px-2 border transition-colors bg-transparent text-(--color-text) border-(--color-border) hover:border-(--color-accent)" title={lockCanvasAspect ? "Unlock aspect ratio" : "Lock aspect ratio"}>
-          {lockCanvasAspect ? "🔗" : "🔓"}
-        </button>
-        <div>
-          <label class="text-[11px] uppercase tracking-wider text-(--color-text-muted) block mb-1">Height</label>
-          <input type="number" min="1" max={MAX_OUTPUT_SIZE} value={canvasHeight} oninput={(e) => updateCanvasHeight(parseInt((e.target as HTMLInputElement).value) || 1)} class="w-24 px-2 py-1.5 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)" />
-        </div>
-      </div>
-
-      <div class="h-9 w-px bg-(--color-border) hidden lg:block"></div>
-
-      <div class="flex flex-wrap items-end gap-2">
-        <div>
-          <label class="text-[11px] uppercase tracking-wider text-(--color-text-muted) block mb-1">Format</label>
-          <select value={outputFormat} onchange={(e) => updateOutputFormat((e.target as HTMLSelectElement).value as OutputFormat)} class="w-24 px-2 py-1.5 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent) cursor-pointer">
-            <option value="png">PNG</option>
-            <option value="jpeg">JPEG</option>
-            <option value="webp">WebP</option>
-          </select>
-        </div>
-        {#if outputFormat !== "png"}
-          <div>
-            <label class="text-[11px] uppercase tracking-wider text-(--color-text-muted) block mb-1">Quality {quality}%</label>
-            <input type="range" min="1" max="100" value={quality} oninput={(e) => updateQuality(parseInt((e.target as HTMLInputElement).value) || 1)} class="w-28 accent-(--color-accent)" />
-          </div>
-        {/if}
-      </div>
-
-      <div class="h-9 w-px bg-(--color-border) hidden lg:block"></div>
-
-      <div class="flex flex-wrap items-end gap-2">
-        <div>
-          <label class="text-[11px] uppercase tracking-wider text-(--color-text-muted) block mb-1">Background</label>
-          <div class="flex">
-            <button onclick={() => updateBackgroundMode("transparent")} class={`px-2 py-1.5 text-xs border transition-colors ${backgroundMode === "transparent" ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`}>
-              Transparent
-            </button>
-            <button onclick={() => updateBackgroundMode("white")} class={`px-2 py-1.5 text-xs border-y border-r transition-colors ${backgroundMode === "white" ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`}>
-              White
-            </button>
-            <button onclick={() => updateBackgroundMode("custom")} class={`px-2 py-1.5 text-xs border-y border-r transition-colors ${backgroundMode === "custom" ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`}>
-              Custom
-            </button>
-          </div>
-        </div>
-        {#if backgroundMode === "custom"}
-          <input type="color" value={backgroundColor} oninput={(e) => updateBackgroundColor((e.target as HTMLInputElement).value)} class="h-9 w-11 border border-(--color-border) bg-(--color-bg) cursor-pointer" />
-        {/if}
-      </div>
-
-      <div class="flex-1"></div>
-
-      <div class="flex gap-2">
-        <button onclick={undo} disabled={!canUndo} class="px-3 py-2 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) disabled:opacity-40 transition-colors">
-          Undo
-        </button>
-        <button onclick={redo} disabled={!canRedo} class="px-3 py-2 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) disabled:opacity-40 transition-colors">
-          Redo
-        </button>
-        <button onclick={clearAll} disabled={!hasLayers} class="px-3 py-2 text-xs border border-(--color-border) text-(--color-text-muted) hover:text-(--color-text) hover:bg-(--color-bg) disabled:opacity-40 transition-colors">
-          Clear
-        </button>
-      </div>
-    </div>
-
-    {#if outputFormat === "jpeg" && backgroundMode === "transparent"}
-      <div class="px-3 py-2 border-b border-(--color-border) text-xs text-(--color-text-muted)">
-        JPEG has no alpha channel, so transparent areas export as white.
-      </div>
-    {/if}
-  </div>
-
-  <div class="flex flex-col xl:flex-row gap-4 flex-1 min-h-0 overflow-hidden">
-    <div class="flex-1 min-w-0 min-h-0 flex flex-col">
-      <div
-        ondrop={handleDrop}
-        ondragover={handleDragOver}
-        class="checkerboard editor-viewport border border-(--color-border) overflow-auto overscroll-contain p-8"
-      >
-        <div class="min-w-max min-h-max p-16 flex items-center justify-center">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:flex-row">
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div class="checkerboard editor-viewport relative overflow-auto overscroll-contain border border-(--color-border)" bind:clientWidth={viewportWidth} bind:clientHeight={viewportHeight}>
+        {#if !hasLayers}
+          <button onclick={() => fileInput?.click()} class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-(--color-bg-alt) p-6 text-center text-(--color-text-muted) hover:text-(--color-text)">
+            <ImagePlus size={28} strokeWidth={1.5} />
+            <span class="text-sm font-medium text-(--color-text)">Drop an image, paste it, or click to open</span>
+            <span class="text-xs">Images stay on your device.</span>
+          </button>
+        {:else}
+        <div class="flex min-h-full min-w-max items-center justify-center p-7">
           <div class="relative shrink-0" style={getFrameShellStyle()}>
             <div
               bind:this={frameElement}
               role="presentation"
               onpointerdown={startDrawing}
-              class={`absolute left-0 top-0 shrink-0 border-2 border-transparent shadow-xl origin-top-left overflow-visible ${getBackgroundFill() ? "" : "checkerboard"} ${isDrawingMode ? "cursor-crosshair" : ""}`}
+              class={`absolute left-0 top-0 shrink-0 shadow-xl origin-top-left overflow-visible ${getBackgroundFill() ? "" : "checkerboard"} ${isDrawingMode ? "cursor-crosshair touch-none" : ""} ${drawTool === "crop" ? "crop-frame" : ""}`}
               style={getFrameStyle()}
               onclick={() => {
                 if (!isDrawingMode) selectedLayerId = null;
@@ -1208,28 +1242,26 @@
                       alt={layer.name}
                       draggable="false"
                       class="block w-full h-full pointer-events-none"
+                      style:transform={layer.flipX ? "scaleX(-1)" : null}
                     />
                   {/if}
 
                   {#if selectedLayerId === layer.id}
-                    <div class="absolute inset-0 border-2 border-(--color-accent) pointer-events-none"></div>
-                    <span class="absolute left-1 top-1 px-1.5 py-0.5 bg-black/75 text-white text-[11px] font-mono pointer-events-none">
-                      {getLayerDisplayWidth(layer)} x {getLayerDisplayHeight(layer)}px
-                    </span>
+                    <div class="absolute inset-0 pointer-events-none" style="outline: calc(var(--ui) * 2px) solid #3b82f6"></div>
                     <span
                       role="presentation"
                       onpointerdown={(e) => startLayerDrag(e, layer.id, "rotate")}
-                      class="absolute left-1/2 -top-12 w-5 h-5 -translate-x-1/2 rounded-full bg-(--color-accent) border-2 border-(--color-bg) cursor-grab"
-                      title="Rotate image"
+                      class="absolute left-1/2 top-0 h-4 w-4 cursor-grab rounded-full border-2 border-white bg-blue-500 shadow"
+                      style="transform: translate(-50%, calc(var(--ui) * 28px)) scale(var(--ui)); transform-origin: top;"
+                      title="Rotate. Hold Shift for 15° steps."
                     ></span>
-                    <span class="absolute left-1/2 -top-7 h-7 border-l-2 border-(--color-accent) pointer-events-none"></span>
-
                     {#each LAYER_SCALE_HANDLES as handle}
                       <span
                         role="presentation"
                         onpointerdown={(e) => startLayerDrag(e, layer.id, "scale", handle)}
-                        class={`absolute w-4 h-4 bg-(--color-accent) border-2 border-(--color-bg) ${LAYER_HANDLE_CLASSES[handle]}`}
-                        title="Resize layer. Hold Shift to keep proportions."
+                        class={`absolute w-4 h-4 border-2 border-white bg-blue-500 shadow ${LAYER_HANDLE_CLASSES[handle]}`}
+                        style="scale: var(--ui)"
+                        title="Corners keep proportions, sides stretch. Hold Shift for the opposite."
                       ></span>
                     {/each}
                   {/if}
@@ -1251,52 +1283,119 @@
                 </svg>
               {/if}
 
-              <div class="absolute inset-0 z-40 pointer-events-none border-2 border-(--color-accent)"></div>
-              <div class="absolute inset-px z-40 pointer-events-none border border-white/50"></div>
+              {#if cropRect}
+                <div
+                  class="crop-box absolute z-40 pointer-events-none"
+                  style={`left: ${cropRect.x}px; top: ${cropRect.y}px; width: ${cropRect.width}px; height: ${cropRect.height}px;`}
+                ></div>
+              {/if}
+              <div class="absolute inset-0 z-40 pointer-events-none" style="outline: calc(var(--ui) * 1px) solid var(--color-text-light); box-shadow: 0 0 0 99999px color-mix(in srgb, var(--color-bg) 70%, transparent)"></div>
 
+              {#if hasLayers && !selectedLayerId && !isDrawingMode}
               {#each FRAME_HANDLES as handle}
                 <span
                   role="presentation"
                   onpointerdown={(e) => startCanvasResize(e, handle)}
-                  class={`absolute z-50 bg-(--color-accent) border border-(--color-bg) ${FRAME_HANDLE_CLASSES[handle]}`}
-                  title="Resize canvas"
+                  class={`absolute z-50 border-2 border-white bg-(--color-text) shadow dark:border-black ${FRAME_HANDLE_CLASSES[handle]}`}
+                  style="scale: var(--ui)"
+                  title={resizeMode === "image" ? "Resize the image" : "Resize the canvas"}
                 ></span>
               {/each}
+              {/if}
             </div>
           </div>
         </div>
+        {/if}
       </div>
-
-      <div class="mt-2 flex flex-wrap items-center justify-center gap-3 text-xs text-(--color-text-muted)">
-        <span>Canvas: {canvasWidth} x {canvasHeight}px, layers: {layers.length}{lastOutputSize ? `, last output: ${lastOutputSize}` : ""}</span>
-        <span class="flex items-center gap-1">
-          <button onclick={() => zoomBy(0.8)} class="px-2 py-0.5 border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors" title="Zoom out">−</button>
-          <span class="w-12 text-center font-mono">{Math.round(previewScale * 100)}%</span>
-          <button onclick={() => zoomBy(1.25)} class="px-2 py-0.5 border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors" title="Zoom in">+</button>
-          <button onclick={fitZoom} class={`px-2 py-0.5 border transition-colors ${manualZoom === null ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`} title="Fit to screen">Fit</button>
-        </span>
-      </div>
+      {#if hasLayers}
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-3 text-xs text-(--color-text-muted)">
+          <span>{canvasWidth} × {canvasHeight} px</span>
+          <span class="flex items-center gap-1">
+            <button onclick={() => zoomBy(0.8)} class={BUTTON} aria-label="Zoom out"><Minus size={13} /></button>
+            <span class="w-12 text-center font-mono">{Math.round(previewScale * 100)}%</span>
+            <button onclick={() => zoomBy(1.25)} class={BUTTON} aria-label="Zoom in"><Plus size={13} /></button>
+            <button onclick={fitZoom} disabled={manualZoom === null} class={BUTTON}>Fit</button>
+            <button onclick={() => setZoom(1)} disabled={previewScale === 1} class={BUTTON}>100%</button>
+          </span>
+        </div>
+      {/if}
     </div>
 
-    <aside class="xl:w-[360px] min-h-0 flex flex-col gap-4 overflow-auto pr-1">
-      <div class="p-4 border border-(--color-border) bg-(--color-bg-alt)">
-        <div class="flex items-center justify-between mb-3">
-          <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium">
-            Layers
-          </span>
-          <div class="flex items-center gap-3">
-            {#if selectedLayerId}
-              <button onclick={deselectLayer} class="text-xs text-(--color-text-muted) hover:text-(--color-text)">Deselect</button>
-            {/if}
-            <button onclick={() => fileInput?.click()} class="text-xs text-(--color-accent) hover:text-(--color-accent-hover)">Add</button>
-          </div>
-        </div>
-
-        {#if layers.length === 0}
-          <button onclick={() => fileInput?.click()} class="w-full p-4 border border-dashed border-(--color-border) text-sm text-(--color-text-muted) hover:text-(--color-text) hover:border-(--color-accent) transition-colors">
-            Import photos to start layering.
+    <aside class="flex min-h-0 shrink-0 flex-col gap-3 lg:w-72 lg:overflow-y-auto">
+      <section class="border border-(--color-border) bg-(--color-bg-alt) p-3">
+        <h2 class="{HEADING} mb-2">Size</h2>
+        <div class="flex items-end gap-1.5">
+          <label class="min-w-0 flex-1 text-xs text-(--color-text-muted)">Width
+            <input type="number" min="1" max={MAX_OUTPUT_SIZE} value={canvasWidth} disabled={!hasLayers} onchange={(e) => { updateCanvasWidth(e.currentTarget.valueAsNumber || canvasWidth); e.currentTarget.value = String(canvasWidth); }} class="{FIELD} mt-1" />
+          </label>
+          <button onclick={toggleCanvasAspect} aria-pressed={lockCanvasAspect} class="flex h-[2.125rem] w-8 items-center justify-center border border-(--color-border) {lockCanvasAspect ? 'text-(--color-text)' : 'text-(--color-text-light)'} hover:bg-(--color-bg)" title={lockCanvasAspect ? "Proportions are locked" : "Proportions are free"} aria-label="Lock proportions">
+            {#if lockCanvasAspect}<Link2 size={15} />{:else}<Link2Off size={15} />{/if}
           </button>
-        {:else}
+          <label class="min-w-0 flex-1 text-xs text-(--color-text-muted)">Height
+            <input type="number" min="1" max={MAX_OUTPUT_SIZE} value={canvasHeight} disabled={!hasLayers} onchange={(e) => { updateCanvasHeight(e.currentTarget.valueAsNumber || canvasHeight); e.currentTarget.value = String(canvasHeight); }} class="{FIELD} mt-1" />
+          </label>
+        </div>
+        <div class="mt-2 grid grid-cols-4 gap-1">
+          {#each SCALE_PRESETS as percent (percent)}
+            <button disabled={!hasLayers} onclick={() => resizeCanvas((canvasWidth * percent) / 100, (canvasHeight * percent) / 100)} class={BUTTON}>{percent}%</button>
+          {/each}
+        </div>
+        <select disabled={!hasLayers} aria-label="Common sizes" value="" onchange={(e) => { const preset = SIZE_PRESETS[Number(e.currentTarget.value)]; if (preset) applySizePreset(preset.width, preset.height); e.currentTarget.value = ""; }} class="{FIELD} mt-2 text-xs">
+          <option value="" disabled>Common sizes…</option>
+          {#each SIZE_PRESETS as preset, index (preset.label)}<option value={String(index)}>{preset.label}</option>{/each}
+        </select>
+        <div class="mt-3 flex flex-col gap-1.5 text-xs text-(--color-text)">
+          <label class="flex items-center gap-2"><input type="radio" bind:group={resizeMode} value="image" class="accent-(--color-accent)" /> Resize the image</label>
+          <label class="flex items-center gap-2"><input type="radio" bind:group={resizeMode} value="canvas" class="accent-(--color-accent)" /> Change only the canvas</label>
+        </div>
+        <div class="mt-3 grid grid-cols-3 gap-1">
+          <button disabled={!hasLayers} onclick={rotateCanvas} class={BUTTON} title="Rotate 90° clockwise"><RotateCw size={14} /> 90°</button>
+          <button disabled={!hasLayers} onclick={() => flipCanvas("horizontal")} class={BUTTON} title="Flip horizontally" aria-label="Flip horizontally"><FlipHorizontal2 size={15} /></button>
+          <button disabled={!hasLayers} onclick={() => flipCanvas("vertical")} class={BUTTON} title="Flip vertically" aria-label="Flip vertically"><FlipVertical2 size={15} /></button>
+        </div>
+      </section>
+
+      <section class="border border-(--color-border) bg-(--color-bg-alt) p-3">
+        <div class="mb-2 flex items-baseline justify-between"><h2 class={HEADING}>Export</h2><span class="text-xs text-(--color-text-muted)">{estimate ? `about ${estimate}` : ""}</span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-xs text-(--color-text-muted)">Format
+            <select value={outputFormat} onchange={(e) => updateOutputFormat(e.currentTarget.value as OutputFormat)} class="{FIELD} mt-1">
+              <option value="png">PNG</option>
+              <option value="jpeg">JPEG</option>
+              <option value="webp">WebP</option>
+            </select>
+          </label>
+          <label class="text-xs text-(--color-text-muted)">Background
+            <select value={backgroundMode} onchange={(e) => updateBackgroundMode(e.currentTarget.value as BackgroundMode)} class="{FIELD} mt-1">
+              <option value="transparent">None</option>
+              <option value="white">White</option>
+              <option value="custom">Color</option>
+            </select>
+          </label>
+        </div>
+        {#if backgroundMode === "custom"}
+          <input type="color" aria-label="Background color" value={backgroundColor} oninput={(e) => updateBackgroundColor(e.currentTarget.value)} class="mt-2 h-8 w-full cursor-pointer border border-(--color-border) bg-(--color-bg)" />
+        {/if}
+        {#if outputFormat !== "png"}
+          <label class="mt-2 block text-xs text-(--color-text-muted)">Quality {quality}%
+            <input type="range" min="1" max="100" value={quality} oninput={(e) => updateQuality(e.currentTarget.valueAsNumber)} class="mt-1 w-full accent-(--color-accent)" />
+          </label>
+        {/if}
+        {#if outputFormat === "jpeg" && backgroundMode === "transparent"}
+          <p class="mt-2 text-xs text-(--color-text-muted)">JPEG has no transparency, so empty areas become white.</p>
+        {/if}
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button onclick={downloadImage} disabled={!hasLayers || isExporting} class="inline-flex items-center justify-center gap-1.5 bg-(--color-accent) px-3 py-2 text-xs font-medium text-(--color-btn-text) transition-colors hover:bg-(--color-accent-hover) disabled:cursor-not-allowed disabled:opacity-40"><Download size={14} /> {outputAction === "download" ? "Saving…" : "Download"}</button>
+          <button onclick={copyImageToClipboard} disabled={!hasLayers || isExporting} class={BUTTON}><Copy size={14} /> {outputAction === "copy" ? "Copying…" : "Copy"}</button>
+        </div>
+      </section>
+
+      {#if hasLayers}
+        <section class="border border-(--color-border) bg-(--color-bg-alt) p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class={HEADING}>Layers</h2>
+            {#if selectedLayerId}<button onclick={deselectLayer} class="text-xs text-(--color-text-muted) hover:text-(--color-text)">Deselect</button>{/if}
+          </div>
           <div class="flex flex-col gap-2 max-h-72 overflow-auto">
             {#each layers.slice().reverse() as layer (layer.id)}
                 <button
@@ -1326,82 +1425,21 @@
                   <span class="block text-xs text-(--color-text) truncate">{layer.name}</span>
                   <span class="block text-[11px] text-(--color-text-muted)">{getLayerTypeLabel(layer)} · {getLayerMeta(layer)}</span>
                 </span>
-                <span class="text-[11px] text-(--color-text-muted)">{layer.visible ? "Shown" : "Hidden"}</span>
+                {#if !layer.visible}<EyeOff size={14} class="text-(--color-text-muted)" />{/if}
               </button>
             {/each}
           </div>
-        {/if}
-      </div>
+        </section>
+      {/if}
 
-      <div class="p-4 border border-(--color-border) bg-(--color-bg-alt)">
-        {#if selectedLayer}
-          <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-3 block">
-            Layer Properties
-          </span>
-
-          <div class="mb-3 flex items-center gap-2">
-            {#if selectedLayer.kind === "effect"}
-              <span class="flex w-12 h-12 items-center justify-center border border-(--color-border) bg-blue-500/20 text-[10px] text-(--color-text-muted)">
-                FX
-              </span>
-            {:else}
-              <img src={selectedLayer.src} alt="" class="w-12 h-12 object-cover border border-(--color-border)" />
-            {/if}
-            <div class="min-w-0">
-              <span class="block text-sm text-(--color-text) truncate">{selectedLayer.name}</span>
-              <span class="block text-xs text-(--color-text-muted)">{getLayerTypeLabel(selectedLayer)} · {getLayerMeta(selectedLayer)}</span>
-            </div>
+      {#if selectedLayer}
+        <section class="border border-(--color-border) bg-(--color-bg-alt) p-3">
+          <div class="mb-3 flex items-center gap-1">
+            <h2 class="{HEADING} min-w-0 flex-1 truncate">{getLayerTypeLabel(selectedLayer)}</h2>
+            <button onclick={() => updateSelectedLayer({ visible: !selectedLayer.visible })} class="p-1 text-(--color-text-muted) hover:text-(--color-text)" title={selectedLayer.visible ? "Hide" : "Show"} aria-label={selectedLayer.visible ? "Hide layer" : "Show layer"}>{#if selectedLayer.visible}<Eye size={15} />{:else}<EyeOff size={15} />{/if}</button>
+            <button onclick={duplicateSelectedLayer} class="p-1 text-(--color-text-muted) hover:text-(--color-text)" title="Duplicate" aria-label="Duplicate layer"><Copy size={15} /></button>
+            <button onclick={() => removeLayer(selectedLayer.id)} class="p-1 text-(--color-text-muted) hover:text-(--color-error-text)" title="Delete" aria-label="Delete layer"><Trash2 size={15} /></button>
           </div>
-
-          <div class="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <label class="text-xs text-(--color-text-muted) mb-1 block">X</label>
-              <input type="number" value={Math.round(selectedLayer.x)} oninput={(e) => updateSelectedLayer({ x: parseFloat((e.target as HTMLInputElement).value) || 0 }, true, "layer-x")} class="w-full px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)" />
-            </div>
-            <div>
-              <label class="text-xs text-(--color-text-muted) mb-1 block">Y</label>
-              <input type="number" value={Math.round(selectedLayer.y)} oninput={(e) => updateSelectedLayer({ y: parseFloat((e.target as HTMLInputElement).value) || 0 }, true, "layer-y")} class="w-full px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-sm focus:outline-none focus:border-(--color-accent)" />
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <div class="flex items-center justify-between gap-3 mb-1">
-              <label class="text-xs text-(--color-text-muted) block">Uniform Scale: {Math.round(selectedLayer.scale * 100)}%</label>
-              <input type="number" min="2" max="2000" value={Math.round(selectedLayer.scale * 100)} oninput={(e) => {
-                const nextScale = clampNumber((parseFloat((e.target as HTMLInputElement).value) || 2) / 100, MIN_LAYER_SCALE, MAX_LAYER_SCALE);
-                updateSelectedLayer({ scale: nextScale, scaleY: nextScale }, true, "scale");
-              }} class="w-20 px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-xs font-mono focus:outline-none focus:border-(--color-accent)" />
-            </div>
-            <input type="range" min="2" max="400" step="1" value={selectedLayer.scale * 100} oninput={(e) => {
-              const nextScale = clampNumber((parseFloat((e.target as HTMLInputElement).value) || 2) / 100, MIN_LAYER_SCALE, MAX_LAYER_SCALE);
-              updateSelectedLayer({ scale: nextScale, scaleY: nextScale }, true, "scale");
-            }} class="w-full accent-(--color-accent)" />
-          </div>
-
-          <div class="mb-3">
-            <div class="flex items-center justify-between gap-3 mb-1">
-              <label class="text-xs text-(--color-text-muted) block">Rotation</label>
-              <div class="flex items-center gap-1">
-                <input type="number" min="0" max="360" value={Math.round(selectedLayer.rotation)} oninput={(e) => updateSelectedLayer({ rotation: normalizeRotation(parseFloat((e.target as HTMLInputElement).value) || 0) }, true, "rotation")} class="w-20 px-2 py-1 border border-(--color-border) bg-(--color-bg) text-(--color-text) text-xs font-mono focus:outline-none focus:border-(--color-accent)" />
-                <span class="text-xs text-(--color-text-muted)">deg</span>
-              </div>
-            </div>
-            <input type="range" min="0" max="360" step="1" value={selectedLayer.rotation} oninput={(e) => updateSelectedLayer({ rotation: normalizeRotation(parseFloat((e.target as HTMLInputElement).value) || 0) }, true, "rotation")} class="w-full accent-(--color-accent)" />
-          </div>
-
-          <div class="grid grid-cols-4 gap-2 mb-3">
-            {#each ROTATION_PRESETS as option}
-              <button onclick={() => updateSelectedLayer({ rotation: option })} class={`px-2 py-1 text-xs border transition-colors ${Math.round(selectedLayer.rotation) === option ? "border-(--color-accent) bg-(--color-accent) text-(--color-btn-text)" : "border-(--color-border) text-(--color-text) hover:bg-(--color-bg)"}`}>
-                {option}°
-              </button>
-            {/each}
-          </div>
-
-          <div class="mb-3">
-            <label class="text-xs text-(--color-text-muted) mb-1 block">Opacity: {Math.round(selectedLayer.opacity * 100)}%</label>
-            <input type="range" min="0" max="100" value={selectedLayer.opacity * 100} oninput={(e) => updateSelectedLayer({ opacity: clampNumber((parseFloat((e.target as HTMLInputElement).value) || 0) / 100, 0, 1) }, true, "opacity")} class="w-full accent-(--color-accent)" />
-          </div>
-
           {#if selectedLayer.kind === "text"}
             <div class="mb-3 p-3 border border-(--color-border) bg-(--color-bg)">
               <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-2 block">
@@ -1415,7 +1453,7 @@
                 <input type="range" min="10" max="120" value={selectedLayer.fontSize ?? 24} oninput={(e) => updateSelectedGeneratedLayer({ fontSize: clampInteger(parseFloat((e.target as HTMLInputElement).value) || 10, 10, 120) }, "font-size")} class="w-full accent-(--color-accent)" />
               </div>
 
-              <div class="grid grid-cols-3 gap-2 mt-3">
+              <div class="grid grid-cols-2 gap-2 mt-3">
                 <label class="text-xs text-(--color-text-muted)">
                   Text
                   <input type="color" value={selectedLayer.color || "#ffffff"} oninput={(e) => updateSelectedGeneratedLayer({ color: (e.target as HTMLInputElement).value }, "text-color")} class="mt-1 h-9 w-full border border-(--color-border) bg-(--color-bg) cursor-pointer" />
@@ -1457,46 +1495,50 @@
             </div>
           {/if}
 
-          <div class="grid grid-cols-2 gap-2 mb-2">
-            <button onclick={() => updateSelectedLayer({ visible: !selectedLayer.visible })} class="px-2 py-1 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              {selectedLayer.visible ? "Hide" : "Show"}
-            </button>
-            <button onclick={resetSelectedLayer} class="px-2 py-1 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              Fit Center
-            </button>
-            <button onclick={duplicateSelectedLayer} class="px-2 py-1 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              Duplicate
-            </button>
-            <button onclick={() => removeLayer(selectedLayer!.id)} class="px-2 py-1 text-xs border border-red-500/60 text-red-500 hover:bg-red-500/10 transition-colors">
-              Delete
-            </button>
+          <div class="grid grid-cols-2 gap-2 text-xs text-(--color-text-muted)">
+            <label>X<input type="number" value={Math.round(selectedLayer.x)} onchange={(e) => updateSelectedLayer({ x: e.currentTarget.valueAsNumber || 0 }, true, "layer-x")} class="{FIELD} mt-1" /></label>
+            <label>Y<input type="number" value={Math.round(selectedLayer.y)} onchange={(e) => updateSelectedLayer({ y: e.currentTarget.valueAsNumber || 0 }, true, "layer-y")} class="{FIELD} mt-1" /></label>
+            <label>Scale %<input type="number" min="2" max="2000" value={Math.round(selectedLayer.scale * 100)} onchange={(e) => {
+              const nextScale = clampNumber((e.currentTarget.valueAsNumber || 100) / 100, MIN_LAYER_SCALE, MAX_LAYER_SCALE);
+              updateSelectedLayer({ scale: nextScale, scaleY: nextScale }, true, "scale");
+            }} class="{FIELD} mt-1" /></label>
+            <label>Rotation °<input type="number" value={Math.round(selectedLayer.rotation)} onchange={(e) => updateSelectedLayer({ rotation: normalizeRotation(e.currentTarget.valueAsNumber || 0) }, true, "rotation")} class="{FIELD} mt-1" /></label>
           </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick={() => moveLayer(selectedLayer!.id, "up")} class="px-2 py-1 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              Bring Forward
-            </button>
-            <button onclick={() => moveLayer(selectedLayer!.id, "down")} class="px-2 py-1 text-xs border border-(--color-border) text-(--color-text) hover:bg-(--color-bg) transition-colors">
-              Send Back
-            </button>
+          <label class="mt-3 block text-xs text-(--color-text-muted)">Opacity {Math.round(selectedLayer.opacity * 100)}%
+            <input type="range" min="0" max="100" value={selectedLayer.opacity * 100} oninput={(e) => updateSelectedLayer({ opacity: clampNumber(e.currentTarget.valueAsNumber / 100, 0, 1) }, true, "opacity")} class="mt-1 w-full accent-(--color-accent)" />
+          </label>
+          <div class="mt-3 grid grid-cols-2 gap-1">
+            <button onclick={resetSelectedLayer} class={BUTTON}>Fit center</button>
+            <button onclick={() => updateSelectedLayer({ rotation: normalizeRotation(selectedLayer.rotation + 90) })} class={BUTTON}>Rotate 90°</button>
+            <button onclick={() => moveLayer(selectedLayer.id, "up")} class={BUTTON}>Forward</button>
+            <button onclick={() => moveLayer(selectedLayer.id, "down")} class={BUTTON}>Backward</button>
           </div>
-        {:else}
-          <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-2 block">
-            Layer Properties
-          </span>
-          <p class="text-sm text-(--color-text-muted)">
-            Select a layer on the canvas or from the layer list to edit position, scale, rotation, opacity, and order.
-          </p>
-        {/if}
-      </div>
+        </section>
+      {/if}
     </aside>
   </div>
 </div>
 
 <style>
   .editor-viewport {
-    min-height: 360px;
-    max-height: clamp(360px, calc(100vh - 17rem), 720px);
+    height: clamp(300px, 55vh, 720px);
+  }
+
+  @media (min-width: 1024px) {
+    .editor-viewport {
+      height: auto;
+      min-height: 320px;
+      flex: 1;
+    }
+  }
+
+  .crop-box {
+    outline: calc(var(--ui) * 2px) solid #3b82f6;
+    box-shadow: 0 0 0 99999px rgb(0 0 0 / 50%);
+  }
+
+  .crop-frame {
+    overflow: clip;
   }
 
   .checkerboard {

@@ -25,11 +25,17 @@ export const emojiCategories: EmojiCategory[] = emojiData.categories;
 export const emojiUnicodeVersion: string = emojiData.unicodeVersion;
 export const emojiCount: number = emojiCategories.reduce((sum, category) => sum + category.emojis.length, 0);
 
-const searchIndex = new Map(
-  emojiCategories.flatMap((category) =>
-    category.emojis.map((item) => [item.emoji, normalizeEmojiSearch(item.keywords.join(" "))] as const),
-  ),
-);
+let searchIndex: Map<string, string> | undefined;
+
+// Built on the first search, so opening the page stays fast.
+function getSearchIndex(): Map<string, string> {
+  searchIndex ??= new Map(
+    emojiCategories.flatMap((category) =>
+      category.emojis.map((item) => [item.emoji, normalizeEmojiSearch(item.keywords.join(" "))] as const),
+    ),
+  );
+  return searchIndex;
+}
 
 export function filterEmojiCategories(query: string, selectedCategory: string | null): EmojiCategory[] {
   const terms = normalizeEmojiSearch(query).split(/\s+/).filter(Boolean);
@@ -39,11 +45,12 @@ export function filterEmojiCategories(query: string, selectedCategory: string | 
 
   if (terms.length === 0) return categories;
 
+  const index = getSearchIndex();
   return categories
     .map((category) => ({
       ...category,
       emojis: category.emojis.filter((item) => {
-        const text = searchIndex.get(item.emoji) ?? "";
+        const text = index.get(item.emoji) ?? "";
         return terms.every((term) => text.includes(term) || normalizeEmojiSearch(item.emoji).includes(term));
       }),
     }))

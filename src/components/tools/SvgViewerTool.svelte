@@ -1158,7 +1158,7 @@ export default SvgComponent;`;
     <!-- Preview / Export pane -->
     <div class="flex-1 flex flex-col min-w-0">
       <!-- Tabs -->
-      <div class="flex gap-1 mb-1.5 border-b border-(--color-border) overflow-x-auto">
+      <div class="flex flex-wrap gap-x-1 mb-1.5 border-b border-(--color-border)">
         {#each [
           { id: "preview", label: "Preview" },
           { id: "colors", label: "Colors" },

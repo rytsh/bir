@@ -177,7 +177,7 @@ export function refreshGeneratedLayerAsset(layer: ImageLayer): ImageLayer {
 }
 
 export function createTextLayer(canvasWidth: number, canvasHeight: number, layerIndex: number): ImageLayer {
-  return refreshGeneratedLayerAsset({
+  const layer = refreshGeneratedLayerAsset({
     id: createLayerId("text", layerIndex),
     name: `Text ${layerIndex + 1}`,
     kind: "text",
@@ -197,6 +197,8 @@ export function createTextLayer(canvasWidth: number, canvasHeight: number, layer
     fontSize: 48,
     strokeWidth: 3,
   });
+  const scale = Math.min(8, Math.max(0.1, Math.min((canvasWidth * 0.5) / layer.naturalWidth, (canvasHeight * 0.4) / layer.naturalHeight)));
+  return { ...layer, scale };
 }
 
 export function createPathLayer(points: DrawingPoint[], color: string, strokeWidth: number, isHighlighter: boolean, layerIndex: number): ImageLayer | null {

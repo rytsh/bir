@@ -1,5 +1,5 @@
 import type { ImageLayer, LayerDragSnapshot, ResizeHandle } from "./types.ts";
-import { MAX_LAYER_SCALE, MIN_LAYER_SCALE, clampNumber } from "./utils.ts";
+import { MAX_LAYER_SCALE, MIN_LAYER_SCALE, clampNumber, normalizeRotation } from "./utils.ts";
 
 function getHandleSigns(handle: ResizeHandle): { x: number; y: number } {
   return {
@@ -47,7 +47,9 @@ export function getLayerResizeUpdates(e: PointerEvent, layer: ImageLayer, snapsh
   let nextWidth = signs.x === 0 ? startWidth : clampNumber(startWidth + signs.x * localDelta.x, minWidth, maxWidth);
   let nextHeight = signs.y === 0 ? startHeight : clampNumber(startHeight + signs.y * localDelta.y, minHeight, maxHeight);
 
-  if (e.shiftKey) {
+  // Corners keep proportions and sides stretch; Shift does the opposite.
+  const isCorner = signs.x !== 0 && signs.y !== 0;
+  if (isCorner !== e.shiftKey) {
     const widthFactor = nextWidth / startWidth;
     const heightFactor = nextHeight / startHeight;
     const factorSource = signs.x !== 0 && signs.y !== 0
@@ -72,4 +74,33 @@ export function getLayerResizeUpdates(e: PointerEvent, layer: ImageLayer, snapsh
     scale: clampNumber(nextWidth / layer.naturalWidth, MIN_LAYER_SCALE, MAX_LAYER_SCALE),
     scaleY: clampNumber(nextHeight / layer.naturalHeight, MIN_LAYER_SCALE, MAX_LAYER_SCALE),
   };
+}
+
+/** Scales the whole composition from one canvas size to another. */
+export function scaleLayers(layers: ImageLayer[], scaleX: number, scaleY: number): ImageLayer[] {
+  return layers.map((layer) => {
+    // A layer on its side has its width along the canvas height.
+    const sideways = Math.abs(Math.sin((layer.rotation * Math.PI) / 180)) > Math.SQRT1_2;
+    return {
+      ...layer,
+      x: layer.x * scaleX,
+      y: layer.y * scaleY,
+      scale: layer.scale * (sideways ? scaleY : scaleX),
+      scaleY: (layer.scaleY ?? layer.scale) * (sideways ? scaleX : scaleY),
+    };
+  });
+}
+
+export function rotateLayers(layers: ImageLayer[], canvasHeight: number): ImageLayer[] {
+  return layers.map((layer) => ({ ...layer, x: canvasHeight - layer.y, y: layer.x, rotation: normalizeRotation(layer.rotation + 90) }));
+}
+
+export function flipLayers(layers: ImageLayer[], canvasWidth: number, canvasHeight: number, axis: "horizontal" | "vertical"): ImageLayer[] {
+  return layers.map((layer) => ({
+    ...layer,
+    x: axis === "horizontal" ? canvasWidth - layer.x : layer.x,
+    y: axis === "vertical" ? canvasHeight - layer.y : layer.y,
+    flipX: !layer.flipX,
+    rotation: normalizeRotation((axis === "vertical" ? 180 : 0) - layer.rotation),
+  }));
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, Copy, Download, KeyRound, RefreshCw, ScanSearch } from "@lucide/svelte";
+  import { RefreshCw } from "@lucide/svelte";
   import FileDropZone from "../ui/FileDropZone.svelte";
   import ToolWorkbench from "../ui/ToolWorkbench.svelte";
   import {
@@ -89,25 +89,35 @@
   }
 </script>
 
+{#snippet copyButton(value: string, id: string, label = "Copy")}
+  <button class="wb-plain wb-copy" onclick={() => copy(value, id)}>{copied === id ? "Copied!" : label}</button>
+{/snippet}
+
+{#snippet field(label: string, value: string, id: string)}
+  <div>
+    <div class="row"><span class="wb-label">{label}</span>{@render copyButton(value, id)}</div>
+    <div class="wb-value">{value}</div>
+  </div>
+{/snippet}
+
 <ToolWorkbench>
-  <div class="wb-toolbar" role="group" aria-label="Mode">
-    <button aria-pressed={mode === "generate"} onclick={() => { mode = "generate"; error = ""; }}><KeyRound size={15} /> Generate</button>
-    <button aria-pressed={mode === "inspect"} onclick={() => { mode = "inspect"; error = ""; }}><ScanSearch size={15} /> Inspect &amp; convert</button>
+  <div class="wb-tabs" role="group" aria-label="Mode">
+    <button class="wb-plain" aria-pressed={mode === "generate"} onclick={() => { mode = "generate"; error = ""; }}>Generate</button>
+    <button class="wb-plain" aria-pressed={mode === "inspect"} onclick={() => { mode = "inspect"; error = ""; }}>Inspect &amp; convert</button>
   </div>
 
   {#if mode === "generate"}
-    <section class="wb-panel">
-      <div class="wb-panel-heading">Key type</div>
-      <div class="wb-padded algorithms">
-        {#each SSH_KEY_ALGORITHMS as option (option.id)}
-          <button class="algorithm" aria-pressed={algorithm === option.id} onclick={() => (algorithm = option.id)}>
-            <strong>{option.label}</strong>
-            <span>{option.note}</span>
-          </button>
-        {/each}
-      </div>
-      <div class="wb-padded generate-row">
-        <label class="wb-field comment-field">
+    <div class="layout">
+      <div class="side">
+        <div class="algorithms" role="group" aria-label="Key type">
+          {#each SSH_KEY_ALGORITHMS as option (option.id)}
+            <button class="wb-plain algorithm" aria-pressed={algorithm === option.id} onclick={() => (algorithm = option.id)}>
+              <strong>{option.label}</strong>
+              <span>{option.note}</span>
+            </button>
+          {/each}
+        </div>
+        <label class="wb-field">
           Comment
           <input bind:value={comment} placeholder="you@laptop" spellcheck="false" autocomplete="off" />
         </label>
@@ -115,50 +125,57 @@
           <RefreshCw size={15} class={generating ? "spin" : ""} />
           {generating ? "Generating…" : generated ? "Generate again" : "Generate key"}
         </button>
-      </div>
-      <p class="wb-padded wb-small wb-muted command">
-        Same as <code class="wb-mono">{sshKeygenCommand(algorithm, comment.trim())}</code> without a passphrase.
-      </p>
-    </section>
-
-    {#if generated}
-      {@const name = defaultFileName(generated.key)}
-      <section class="wb-panel">
-        <div class="wb-panel-heading">
-          <span>Public key</span>
-          <span class="wb-small wb-muted">{name}.pub</span>
-          <span class="wb-spacer"></span>
-          <button onclick={() => copy(generated!.details.publicKey, "public")}>{#if copied === "public"}<Check size={14} /> Copied{:else}<Copy size={14} /> Copy{/if}</button>
-          <button onclick={() => downloadBlob(`${generated!.details.publicKey}\n`, `${name}.pub`, "text/plain")}><Download size={14} /> Download</button>
-        </div>
-        <pre class="wb-padded key-text">{generated.details.publicKey}</pre>
-        <dl class="wb-padded wb-detail-grid details">
-          <dt>Type</dt><dd>{generated.details.label}</dd>
-          <dt>SHA256</dt><dd class="wb-mono">{generated.details.sha256}</dd>
-          <dt>MD5</dt><dd class="wb-mono">{generated.details.md5}</dd>
-        </dl>
-      </section>
-
-      <section class="wb-panel">
-        <div class="wb-panel-heading">
-          <span>Private key</span>
-          <span class="wb-small wb-muted">{name}</span>
-          <span class="wb-spacer"></span>
-          <button onclick={() => copy(generated!.privateKey, "private")}>{#if copied === "private"}<Check size={14} /> Copied{:else}<Copy size={14} /> Copy{/if}</button>
-          <button class="primary" onclick={() => downloadBlob(generated!.privateKey, name, KEY_FILE_TYPE)}><Download size={14} /> Download</button>
-        </div>
-        <pre class="wb-padded key-text private">{generated.privateKey}</pre>
-        <p class="wb-note wb-small note">
-          The private key is not protected by a passphrase. After saving it, run
-          <code class="wb-mono">chmod 600 ~/.ssh/{name}</code> and add a passphrase with
-          <code class="wb-mono">ssh-keygen -p -f ~/.ssh/{name}</code>.
+        <p class="wb-small wb-muted">
+          Same as <code class="wb-mono">{sshKeygenCommand(algorithm, comment.trim())}</code> without a passphrase.
         </p>
-      </section>
-    {/if}
+      </div>
+
+      <div class="results">
+        {#if generated}
+          {@const name = defaultFileName(generated.key)}
+          <section class="wb-panel wb-padded">
+            <div class="row">
+              <span class="wb-label">Public key</span>
+              <span class="wb-small wb-muted">{name}.pub</span>
+              <span class="wb-spacer"></span>
+              {@render copyButton(generated.details.publicKey, "public")}
+              <button class="wb-plain wb-copy" onclick={() => downloadBlob(`${generated!.details.publicKey}\n`, `${name}.pub`, KEY_FILE_TYPE)}>Download</button>
+            </div>
+            <div class="wb-value">{generated.details.publicKey}</div>
+          </section>
+
+          <section class="wb-panel wb-padded">
+            <div class="row">
+              <span class="wb-label">Private key</span>
+              <span class="wb-small wb-muted">{name}</span>
+              <span class="wb-spacer"></span>
+              {@render copyButton(generated.privateKey, "private")}
+              <button class="wb-plain wb-copy" onclick={() => downloadBlob(generated!.privateKey, name, KEY_FILE_TYPE)}>Download</button>
+            </div>
+            <pre class="wb-value private">{generated.privateKey}</pre>
+            <p class="wb-small wb-muted note">
+              The private key is not protected by a passphrase. After saving it, run
+              <code class="wb-mono">chmod 600 ~/.ssh/{name}</code> and add a passphrase with
+              <code class="wb-mono">ssh-keygen -p -f ~/.ssh/{name}</code>.
+            </p>
+          </section>
+
+          <section class="wb-panel wb-padded fields">
+            {@render field("SHA256 fingerprint", generated.details.sha256, "sha256")}
+            {@render field("MD5 fingerprint", generated.details.md5, "md5")}
+          </section>
+        {:else}
+          <div class="wb-panel wb-empty">Choose a key type and generate a key pair. It will appear here.</div>
+        {/if}
+      </div>
+    </div>
   {:else}
     <FileDropZone compact title="Open a key file" hint="id_ed25519, id_rsa.pub, authorized_keys, or a PEM key. Files stay on your device." onfiles={openFiles} />
-    <section class="wb-panel">
-      <label class="visually-hidden" for="ssh-inspect">Key text</label>
+    <section class="wb-panel wb-padded">
+      <div class="row">
+        <label class="wb-label" for="ssh-inspect">Key text</label>
+        <button class="wb-plain wb-copy" disabled={!inspectText} onclick={() => (inspectText = "")}>Clear</button>
+      </div>
       <textarea
         id="ssh-inspect"
         class="wb-code inspect-input"
@@ -170,31 +187,23 @@
 
     {#each inspected as item, index (index)}
       {@const name = defaultFileName(item.key)}
-      <section class="wb-panel">
-        <div class="wb-panel-heading">
-          <span>{item.details.label}</span>
+      <section class="wb-panel wb-padded fields">
+        <div class="row">
+          <strong>{item.details.label}</strong>
           {#if item.details.comment}<span class="wb-small wb-muted">{item.details.comment}</span>{/if}
+          <span class="wb-small wb-muted">{item.hasPrivate ? "Private and public key" : "Public key only"}{item.details.bits ? ` · ${item.details.bits} bits` : ""}</span>
           <span class="wb-spacer"></span>
-          <button onclick={() => copy(item.details.publicKey, `pub${index}`)}>{#if copied === `pub${index}`}<Check size={14} /> Copied{:else}<Copy size={14} /> Copy public key{/if}</button>
           {#if item.hasPrivate}
-            <button onclick={() => downloadBlob(encodeOpenSshPrivateKey(item.key), name, KEY_FILE_TYPE)}><Download size={14} /> OpenSSH private key</button>
+            <button class="wb-plain wb-copy" onclick={() => downloadBlob(encodeOpenSshPrivateKey(item.key), name, KEY_FILE_TYPE)}>Download OpenSSH private key</button>
           {/if}
         </div>
-        <dl class="wb-padded wb-detail-grid details">
-          <dt>Contains</dt><dd>{item.hasPrivate ? "Private and public key" : "Public key only"}</dd>
-          <dt>Size</dt><dd>{item.details.bits ? `${item.details.bits} bits` : "Unknown"}</dd>
-          <dt>SHA256</dt>
-          <dd class="wb-mono fingerprint">
-            {item.details.sha256}
-            <button class="wb-icon" aria-label="Copy SHA256 fingerprint" onclick={() => copy(item.details.sha256, `sha${index}`)}>{#if copied === `sha${index}`}<Check size={13} />{:else}<Copy size={13} />{/if}</button>
-          </dd>
-          <dt>MD5</dt><dd class="wb-mono">{item.details.md5}</dd>
-          <dt>OpenSSH</dt><dd class="wb-mono">{item.details.publicKey}</dd>
-        </dl>
+        {@render field("Public key", item.details.publicKey, `pub${index}`)}
+        {@render field("SHA256 fingerprint", item.details.sha256, `sha${index}`)}
+        {@render field("MD5 fingerprint", item.details.md5, `md5${index}`)}
         {#if item.key.type === "ssh-rsa" && item.details.bits < 2048}
-          <p class="wb-error wb-small warn">RSA keys under 2048 bits are considered weak. Generate a new Ed25519 key instead.</p>
+          <p class="wb-error wb-small">RSA keys under 2048 bits are considered weak. Generate a new Ed25519 key instead.</p>
         {:else if item.key.type === "ssh-dss"}
-          <p class="wb-error wb-small warn">DSA keys are disabled by default since OpenSSH 7.0. Replace this key.</p>
+          <p class="wb-error wb-small">DSA keys are disabled by default since OpenSSH 7.0. Replace this key.</p>
         {/if}
       </section>
     {/each}
@@ -205,20 +214,24 @@
 </ToolWorkbench>
 
 <style>
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .algorithms { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: .5rem; }
-  :global(.workbench) .algorithm { flex-direction: column; align-items: flex-start; gap: .1rem; text-align: left; padding: .6rem .8rem; }
-  .algorithm span { font-size: .75rem; font-weight: 400; opacity: .75; }
-  .generate-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; padding-top: 0; }
-  .comment-field { flex: 1; min-width: min(100%, 16rem); }
-  .command { padding-top: 0; }
-  .key-text { margin: 0; border-bottom: 1px solid var(--color-border); max-height: 22rem; overflow: auto; }
-  .key-text.private { font-size: .75rem; }
-  .details dd { overflow-wrap: anywhere; }
-  .fingerprint { display: flex; align-items: center; gap: .5rem; }
-  .note, .warn { margin: 0 1rem 1rem; }
-  .inspect-input { border: 0; min-height: 10rem; display: block; }
+  .layout { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .side, .results { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .algorithms { border: 1px solid var(--color-border); background: var(--color-bg-alt); }
+  .algorithm { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; width: 100%; padding: .6rem .75rem; border-left: 2px solid transparent; text-align: left; cursor: pointer; }
+  .algorithm + .algorithm { border-top: 1px solid var(--color-border); }
+  .algorithm:hover { background: var(--color-bg); }
+  .algorithm[aria-pressed="true"] { border-left-color: var(--color-accent); background: var(--color-bg); }
+  .algorithm strong { font-weight: 500; white-space: nowrap; }
+  .algorithm span { font-size: .7rem; color: var(--color-text-muted); text-align: right; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-bottom: .5rem; }
+  .row > .wb-label:first-child:nth-last-child(2) { flex: 1; }
+  .fields { display: flex; flex-direction: column; gap: 1rem; }
+  .fields > .row { margin: 0; }
+  .private { margin: 0; max-height: 22rem; overflow: auto; font-size: .75rem; }
+  .note { margin-top: .75rem; }
+  .inspect-input { min-height: 10rem; display: block; }
   :global(.spin) { animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } }
   @media (prefers-reduced-motion: reduce) { :global(.spin) { animation: none; } }
 </style>

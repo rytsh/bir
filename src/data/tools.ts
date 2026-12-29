@@ -536,10 +536,10 @@ const rawCategories: Category[] = [
       {
         id: "hash-generator",
         name: "Hash",
-        description: "Generate MD5, SHA-1, SHA-256, SHA-512, SHA3, BLAKE3, CRC32, and xxHash checksums for text, files, or URLs, verify downloads against an expected hash, and compute HMACs",
+        description: "Generate MD5, SHA-1, SHA-2, SHA-3, Keccak, BLAKE2, BLAKE3, RIPEMD, SM3, CRC32, and xxHash hashes for text, URLs, or many files of any size, verify downloads against a hash or SHA256SUMS file, and compute HMACs and SRI values",
         icon: "#️⃣",
         path: "/generators/hash",
-        keywords: "hash generator, md5, sha1, sha256, sha512, sha3, sha3-256, blake3, crc32, xxhash, xxh3, xxh64, hmac, hash calculator, checksum, file checksum, verify checksum, sha256sum, cryptographic hash, message digest",
+        keywords: "hash generator, md5, sha1, sha256, sha512, sha224, sha384, sha3, sha3-256, keccak256, blake2b, blake2s, blake3, ripemd160, sm3, whirlpool, crc32, crc32c, crc64, adler32, xxhash, xxh3, xxh64, xxh128, hmac, subresource integrity, sri hash, sha256sums, identify hash, hash calculator, checksum, file checksum, verify checksum, sha256sum, cryptographic hash, message digest",
       },
       {
         id: "id-generator",
@@ -1092,7 +1092,7 @@ const rawCategories: Category[] = [
       {
         id: "image-resizer",
         name: "Image Resizer",
-        description: "Compose, resize, crop, rotate, and export multiple images with background control",
+        description: "Resize, crop, rotate, and flip images, add text, drawings, and blur, combine several images in layers, and export PNG, JPEG, or WebP with a live file size estimate",
         icon: "📏",
         path: "/graphics/image-resizer",
         keywords: "image resizer, resize image, crop image, rotate image, scale image, multiple images, image layers, transparent background, image dimensions, image size, image editor",
@@ -1140,10 +1140,10 @@ const rawCategories: Category[] = [
       {
         id: "video-editor",
         name: "Video Editor",
-        description: "Edit multiple videos and audio in the browser with scrollable multi-row timelines, draggable/reorderable clips, gap-preserving trims, basic video effects, detachable split/mute audio, waveform previews, transparent text, rotatable SVG/image overlays, motion keyframes, social output sizes, color bars, and local FFmpeg export",
+        description: "Edit video in the browser on a multi-track timeline: split, trim, and join clips, add titles, subtitles, images, transitions, zooms, and keyframes, adjust color, speed, and sound, record your screen or voice, and export MP4, WebM, or GIF",
         icon: "🎞️",
         path: "/graphics/video-editor",
-        keywords: "video editor, edit video, trim video, crop video, cut video, copy video segment, draggable clips, reorder clips, timeline gaps, gap preserving trim, video effects, brightness, contrast, saturation, grayscale, blur, color bars, test pattern, youtube shorts size, instagram reels size, instagram square, output presets, timeline editor, multi track timeline, audio track, split audio, mute audio, audio waveform, detach audio, audio volume, text overlay, transparent text, rotate overlay, image overlay, svg overlay, layer order, motion keyframes, captions, ffmpeg, wasm, browser video editor, capcut alternative",
+        keywords: "video editor, online video editor, edit video, trim video, cut video, split video, join videos, merge videos, crop video, multi track timeline, video transitions, keyframe animation, video speed, slow motion, text overlay, subtitles, srt to video, burn subtitles, screen recorder editor, voice over, audio fade, detach audio, color filter, zoom effect, youtube shorts, instagram reels, video to gif, webcodecs, no watermark, capcut alternative",
         wasm: true,
       },
       {

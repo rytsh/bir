@@ -1,7 +1,7 @@
 .workbench { display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 100%; min-width: 0; color: var(--color-text); font-size: .875rem; }
 .workbench .wb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.workbench .wb-tabs { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid var(--color-border); }
-.workbench .wb-tabs button.wb-plain { margin-bottom: -1px; padding: .5rem 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--color-text-muted); font-weight: 500; cursor: pointer; }
+.workbench .wb-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--color-border); }
+.workbench .wb-tabs button.wb-plain { margin-bottom: -1px; padding: .5rem 1rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--color-text-muted); font-weight: 500; cursor: pointer; }
 .workbench .wb-tabs button.wb-plain:hover { color: var(--color-text); }
 .workbench .wb-tabs button.wb-plain[aria-pressed="true"] { border-bottom-color: var(--color-accent); color: var(--color-text); }
 .workbench .wb-spacer { flex: 1; }
@@ -9,11 +9,13 @@
 .workbench .wb-button:hover, .workbench button:not(.wb-plain):hover { background: var(--color-bg); border-color: var(--color-text-muted); }
 .workbench button.primary, .workbench .wb-button.primary { background: var(--color-accent); color: var(--color-btn-text); border-color: var(--color-accent); }
 .workbench button.primary:hover { background: var(--color-accent-hover); }
-.workbench button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-btn-text); border-color: var(--color-accent); }
-.workbench button[aria-pressed="true"]:hover { background: var(--color-accent-hover); color: var(--color-btn-text); border-color: var(--color-accent-hover); }
+.workbench button[aria-pressed="true"]:not(.wb-plain) { background: var(--color-accent); color: var(--color-btn-text); border-color: var(--color-accent); }
+.workbench button[aria-pressed="true"]:not(.wb-plain):hover { background: var(--color-accent-hover); color: var(--color-btn-text); border-color: var(--color-accent-hover); }
 .workbench button:disabled, .workbench .disabled { opacity: .45; cursor: not-allowed; }
 .workbench :is(button, input, textarea, select, a, summary):focus-visible, .workbench .wb-button:focus-within { outline: 2px solid var(--color-accent); outline-offset: 3px; }
 .workbench :is(input:not([type="checkbox"]):not([type="range"]):not([type="file"]), select, textarea) { min-width: 0; border: 1px solid var(--color-border); background: var(--color-bg-alt); color: var(--color-text); padding: .55rem .7rem; border-radius: 0; accent-color: var(--color-accent); }
+.workbench .wb-panel :is(input:not([type="checkbox"]):not([type="range"]):not([type="file"]):not([type="color"]), select, textarea) { background: var(--color-bg); }
+.workbench :is(input, select, textarea):focus { outline: none; border-color: var(--color-accent); }
 .workbench input::placeholder, .workbench textarea::placeholder { color: var(--color-text-muted); }
 .workbench input:is([type="checkbox"], [type="range"]) { accent-color: var(--color-accent); }
 .workbench input[type="number"] { width: 6rem; }
@@ -32,7 +34,14 @@
 .workbench .wb-drop.compact .wb-drop-copy p { margin-top: .2rem; font-size: .75rem; }
 .workbench .wb-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .workbench .wb-panel { border: 1px solid var(--color-border); background: var(--color-bg-alt); min-width: 0; }
-.workbench .wb-panel-heading { padding: .8rem 1rem; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; font-weight: 600; }
+.workbench .wb-panel-heading { padding: .6rem 1rem; min-height: 2.9rem; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; font-size: .8rem; font-weight: 500; color: var(--color-text-muted); }
+.workbench .wb-panel-heading:has(+ .wb-padded) { border-bottom: 0; padding-bottom: 0; }
+.workbench .wb-panel-heading + .wb-padded { padding-top: .6rem; }
+.workbench .wb-panel-heading button:not(.wb-plain) { min-height: 1.9rem; padding: .25rem .65rem; font-size: .75rem; }
+.workbench .wb-label { font-size: .75rem; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: var(--color-text-light); }
+.workbench .wb-copy { padding: 0; border: 0; background: none; color: var(--color-text-muted); font-size: .75rem; cursor: pointer; }
+.workbench .wb-copy:hover { color: var(--color-text); }
+.workbench .wb-value { padding: .5rem .75rem; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font: .8rem/1.6 var(--font-mono); overflow-wrap: anywhere; }
 .workbench .wb-padded { padding: 1rem; }
 .workbench .wb-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
 .workbench .wb-scroll { position: relative; overflow: auto; max-width: 100%; scrollbar-color: var(--color-border) var(--color-bg-alt); scrollbar-width: thin; }

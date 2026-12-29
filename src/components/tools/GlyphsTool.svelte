@@ -1,4 +1,6 @@
 <script lang="ts">
+  import VirtualGrid from "../ui/VirtualGrid.svelte";
+
   interface Glyph {
     char: string;
     codePoint: number;
@@ -215,8 +217,7 @@
   };
 
   const formatCodePoint = (codePoint: number): string => {
-    const width = codePoint > 0xFFFF ? 6 : 4;
-    return codePoint.toString(16).toUpperCase().padStart(width, "0");
+    return codePoint.toString(16).toUpperCase().padStart(4, "0");
   };
 
   const isControlCodePoint = (codePoint: number): boolean => {
@@ -754,6 +755,33 @@
         matchesSearch(glyph, searchQuery)
     )
   );
+
+  const glyphSections = $derived([{ items: filteredGlyphs }]);
+  const cellWidth = $derived(Math.max(76, Math.round(glyphSize * 1.5) + 16));
+  const cellHeight = $derived(glyphSize + Math.round(glyphSize * 0.4) + 34);
+
+  let measureContext: CanvasRenderingContext2D | null | undefined;
+
+  // Icon and script glyphs can be far wider or taller than their font size, so
+  // the ink box is measured and the glyph is shrunk and centered to stay in its cell.
+  function fitGlyph(char: string, size: number, boxWidth: number, boxHeight: number): string {
+    const family = fontFace ? `"${fontFace.family}", sans-serif` : "sans-serif";
+    measureContext ??= document.createElement("canvas").getContext("2d");
+    if (!measureContext) return `font-family: ${family}; font-size: ${size}px;`;
+    measureContext.font = `100px ${family}`;
+    const metrics = measureContext.measureText(char);
+    const left = metrics.actualBoundingBoxLeft / 100;
+    const right = metrics.actualBoundingBoxRight / 100;
+    const up = metrics.actualBoundingBoxAscent / 100;
+    const down = metrics.actualBoundingBoxDescent / 100;
+    const inkWidth = left + right;
+    const inkHeight = up + down;
+    const fitted = inkWidth > 0 && inkHeight > 0 ? Math.min(size, boxWidth / inkWidth, boxHeight / inkHeight) : size;
+    const baseline = (metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 200;
+    const x = (metrics.width / 100 / 2 - (right - left) / 2) * fitted;
+    const y = ((up - down) / 2 - baseline) * fitted;
+    return `font-family: ${family.replaceAll('"', "'")}; font-size: ${fitted.toFixed(2)}px; transform: translate(${x.toFixed(2)}px, ${y.toFixed(2)}px);`;
+  }
 </script>
 
 <div class="h-full min-h-0 flex flex-col">
@@ -852,6 +880,8 @@
           bind:value={previewText}
           autocomplete="off"
           autocapitalize="off"
+          aria-label="Preview text"
+          style:font-family={fontFace ? `var(--font-sans), "${fontFace.family}"` : null}
           class="w-full px-3 py-1.5 text-sm border border-(--color-border) bg-(--color-bg) text-(--color-text) focus:outline-none focus:border-(--color-accent)"
         />
         <div
@@ -864,15 +894,13 @@
       </section>
 
       <section class="border border-(--color-border) bg-(--color-bg-alt) p-3">
-        <label class="block text-xs tracking-wider text-(--color-text-light) font-medium mb-2">SELECTED GLYPH</label>
+        <h3 class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-2">Selected glyph</h3>
         {#if selectedGlyph}
           <div class="flex items-center gap-3">
             <div
-              class="w-16 h-16 flex items-center justify-center border border-(--color-border) bg-(--color-bg) text-(--color-text)"
-              style:font-family={fontFace ? `"${fontFace.family}", sans-serif` : "sans-serif"}
-              style:font-size={`${Math.max(glyphSize, 36)}px`}
+              class="w-16 h-16 shrink-0 overflow-hidden flex items-center justify-center border border-(--color-border) bg-(--color-bg) text-(--color-text)"
             >
-              {selectedGlyph.char}
+              <span class="block whitespace-pre leading-none" style={fitGlyph(selectedGlyph.char, 44, 52, 52)}>{selectedGlyph.char}</span>
             </div>
             <div class="min-w-0 text-xs text-(--color-text-muted)">
               <div class="font-mono text-(--color-text)">{selectedGlyph.name}</div>
@@ -954,35 +982,26 @@
       </div>
     </div>
   {:else}
-    <div class="flex-1 min-h-0 overflow-auto border border-(--color-border) bg-(--color-bg-alt) p-2">
+    <div class="flex-1 min-h-80 flex flex-col border border-(--color-border) bg-(--color-bg-alt) p-2">
       {#if filteredGlyphs.length === 0}
-        <div class="h-full flex items-center justify-center text-sm text-(--color-text-muted)">
+        <div class="flex-1 flex items-center justify-center text-sm text-(--color-text-muted)">
           No glyphs match the current filters.
         </div>
       {:else}
-        <div class="grid gap-1" style:grid-template-columns={`repeat(auto-fill, minmax(${Math.max(64, glyphSize + 36)}px, 1fr))`}>
-          {#each filteredGlyphs as glyph}
+        <VirtualGrid sections={glyphSections} {cellWidth} {cellHeight} key={(glyph) => glyph.codePoint} class="min-h-0 flex-1 max-lg:h-[60vh] max-lg:flex-none">
+          {#snippet cell(glyph)}
             <button
               onclick={() => handleCopyGlyph(glyph)}
-              class="aspect-square min-h-20 flex flex-col items-center justify-center p-1 border border-(--color-border) hover:bg-(--color-border) hover:border-(--color-accent) transition-colors cursor-pointer {copied === glyph.name ? 'bg-green-500/30 border-green-500' : ''} {selectedGlyph?.codePoint === glyph.codePoint ? 'ring-1 ring-(--color-accent)' : ''}"
+              class="relative m-0.5 flex min-w-0 flex-col items-center overflow-hidden border px-1 pt-1 pb-1.5 transition-colors hover:border-(--color-text-muted) {copied === glyph.name ? 'border-(--color-diff-added-text) bg-(--color-diff-added-bg)' : selectedGlyph?.codePoint === glyph.codePoint ? 'border-(--color-accent) bg-(--color-bg)' : 'border-(--color-border) hover:bg-(--color-bg)'}"
               title="{glyph.name} · {glyph.block} · Click to copy"
             >
-              <span
-                class="leading-none text-(--color-text)"
-                style:font-family={fontFace ? `"${fontFace.family}", sans-serif` : "sans-serif"}
-                style:font-size={`${glyphSize}px`}
-              >
-                {glyph.char}
+              <span class="flex w-full min-h-0 flex-1 items-center justify-center overflow-hidden">
+                <span class="block whitespace-pre leading-none text-(--color-text)" style={fitGlyph(glyph.char, glyphSize, cellWidth - 16, cellHeight - 38)}>{glyph.char}</span>
               </span>
-              <span class="text-[9px] text-(--color-text-light) mt-1 truncate w-full text-center">
-                {glyph.name}
-              </span>
-              {#if glyph.isPrivateUse}
-                <span class="text-[8px] text-(--color-text-muted)">PUA</span>
-              {/if}
+              <span class="w-full truncate text-center font-mono text-[10px] leading-4 text-(--color-text-muted)">{glyph.name}</span>
             </button>
-          {/each}
-        </div>
+          {/snippet}
+        </VirtualGrid>
       {/if}
     </div>
   {/if}

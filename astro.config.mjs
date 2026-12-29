@@ -206,6 +206,7 @@ export default defineConfig({
     ],
     optimizeDeps: {
       exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"],
+      include: ["mediabunny", "@mediabunny/aac-encoder", "@plussub/srt-vtt-parser", "idb-keyval"],
     },
   },
 });
