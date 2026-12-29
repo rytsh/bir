@@ -1,20 +1,15 @@
-/**
- * Helpers for the spreadsheet tool: cell addresses, display values for
- * ExcelJS cell values, and parsing user input back into cell values.
- */
+/** Helpers around the IronCalc workbook model. Rows and columns start at 1. */
+import { strFromU8, unzipSync } from "fflate";
+import Papa from "papaparse";
+import type { Model } from "@ironcalc/wasm-xlsx";
 
-export type FormulaValue = { formula?: string; sharedFormula?: string; result?: unknown };
-export type CellValue =
-  | null
-  | undefined
-  | string
-  | number
-  | boolean
-  | Date
-  | FormulaValue
-  | { richText: { text: string }[] }
-  | { text: string; hyperlink: string }
-  | { error: string };
+export type PlainValue = string | number | boolean | null;
+
+export const MAX_ROWS = 1_048_576;
+export const MAX_COLUMNS = 16_384;
+
+const TYPE_NUMBER = 1;
+const TYPE_BOOLEAN = 4;
 
 /** 1 → A, 27 → AA. */
 export function columnName(index: number): string {
@@ -28,76 +23,84 @@ export function columnName(index: number): string {
   return name;
 }
 
-/** A → 1, AA → 27. */
-export function columnIndex(name: string): number {
-  return [...name.toUpperCase()].reduce((sum, char) => sum * 26 + char.charCodeAt(0) - 64, 0);
-}
-
 export function cellAddress(row: number, column: number): string {
   return `${columnName(column)}${row}`;
 }
 
-export function parseAddress(address: string): { row: number; column: number } | null {
-  const match = /^\$?([A-Za-z]{1,3})\$?(\d+)$/.exec(address.trim());
-  return match ? { column: columnIndex(match[1]!), row: Number(match[2]) } : null;
+/** Keeps ZIP codes, phone numbers, and long IDs as text when a CSV is opened. */
+export function csvInput(cell: string): string {
+  const text = cell.trim();
+  const exact = /^[+-]?0\d/.test(text) || /^\+\d/.test(text) || (/^-?\d+$/.test(text) && text.replace("-", "").length > 15);
+  return exact || cell.startsWith("'") ? `'${cell}` : cell;
 }
 
-export function isFormula(value: CellValue): value is FormulaValue {
-  return typeof value === "object" && value !== null && !(value instanceof Date) && ("formula" in value || "sharedFormula" in value);
+export function safeSheetName(fileName: string): string {
+  const name = fileName.replace(/\.[^.]+$/, "").replace(/[\\/?*[\]:]/g, "_").slice(0, 31).replace(/^'+|'+$/g, "").trim();
+  return name && name.toLowerCase() !== "history" ? name : "Sheet1";
 }
 
-function formatDate(date: Date): string {
-  const iso = date.toISOString();
-  return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso.replace("T", " ").replace(/\.000Z$/, "").replace("Z", "");
+export function fillFromCsv(model: Model, text: string, fileName: string): void {
+  const { data } = Papa.parse<string[]>(text.replace(/^\uFEFF/, ""), { skipEmptyLines: false, delimiter: /\.tsv$/i.test(fileName) ? "\t" : "" });
+  if (data.length > MAX_ROWS || data.some((row) => row.length > MAX_COLUMNS)) throw new Error("This file has more rows or columns than a sheet can hold.");
+  model.pauseEvaluation();
+  data.forEach((row, rowIndex) => row.forEach((cell, columnIndex) => {
+    if (cell !== "") model.setUserInput(0, rowIndex + 1, columnIndex + 1, csvInput(cell));
+  }));
+  model.resumeEvaluation();
+  model.evaluate();
+  const name = safeSheetName(fileName);
+  if (name !== model.getWorksheetsProperties()[0].name) model.renameSheet(0, name);
 }
 
-/** Text shown in a grid cell. Formulas show their last calculated result. */
-export function displayValue(value: CellValue): string {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
-  if (typeof value === "number") return Number.isInteger(value) ? String(value) : String(Number(value.toPrecision(15)));
-  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
-  if (value instanceof Date) return formatDate(value);
-  if ("richText" in value) return value.richText.map((part) => part.text).join("");
-  if ("hyperlink" in value) return value.text;
-  if ("error" in value) return value.error;
-  if (isFormula(value)) return value.result === undefined || value.result === null ? "" : displayValue(value.result as CellValue);
-  return "";
-}
-
-/** Text shown in the editor for a cell: formulas start with "=". */
-export function editValue(value: CellValue): string {
-  if (isFormula(value)) return `=${value.formula ?? value.sharedFormula ?? ""}`;
-  return displayValue(value);
-}
-
-/** Turns what the user typed into an ExcelJS cell value. */
-export function parseInput(input: string): CellValue {
-  const text = input;
-  if (text === "") return null;
-  if (text.startsWith("=") && text.length > 1) return { formula: text.slice(1) };
-  if (text.startsWith("'")) return text.slice(1);
-  const trimmed = text.trim();
-  if (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(trimmed) && !/^[+-]?0\d/.test(trimmed) && Number.isFinite(Number(trimmed))) return Number(trimmed);
-  if (/^(true|false)$/i.test(trimmed)) return trimmed.toLowerCase() === "true";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const date = new Date(`${trimmed}T00:00:00Z`);
-    if (!Number.isNaN(date.getTime())) return date;
+/** Calls back for every filled cell, row by row. Stops when the callback returns false. */
+export function eachCell(model: Model, sheet: number, visit: (row: number, column: number) => boolean | void, range?: [number, number, number, number]): void {
+  const [top, left, bottom, right] = range ?? [1, 1, MAX_ROWS, MAX_COLUMNS];
+  for (let row = top; row <= bottom; row++) {
+    for (const column of model.getColumnsWithData(sheet, row)) {
+      if (column >= left && column <= right && visit(row, column) === false) return;
+    }
   }
-  return text;
 }
 
-export function isNumeric(value: CellValue): boolean {
-  if (typeof value === "number") return true;
-  return isFormula(value) && typeof value.result === "number";
+const isDateFormat = (format: string): boolean => !/^general$/i.test(format) && /[dmyhs]/i.test(format.replace(/"[^"]*"|\[[^\]]*\]|\\./g, ""));
+
+/** Typed values of a sheet, for CSV and JSON export. */
+export function sheetRows(model: Model, exact: Model, sheet: number): PlainValue[][] {
+  const rows: PlainValue[][] = [];
+  let width = 0;
+  eachCell(model, sheet, (row, column) => {
+    while (rows.length < row) rows.push([]);
+    const cells = rows[row - 1];
+    while (cells.length < column) cells.push(null);
+    cells[column - 1] = plainValue(model, exact, sheet, row, column);
+    width = Math.max(width, column);
+  });
+  for (const cells of rows) while (cells.length < width) cells.push(null);
+  return rows;
 }
 
-/** Values used for CSV and JSON export. */
-export function plainValue(value: CellValue): string | number | boolean | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === "number" || typeof value === "boolean") return value;
-  if (isFormula(value)) return value.result === undefined ? null : plainValue(value.result as CellValue);
-  return displayValue(value);
+/** A copy whose numbers print with 15 digits, because the model only returns formatted results. */
+export function exactCopy(model: Model, create: (bytes: Uint8Array) => Model): Model {
+  const copy = create(model.toBytes());
+  model.getWorksheetsProperties().forEach((_, sheet) => {
+    eachCell(model, sheet, (row, column) => {
+      if (model.getCellType(sheet, row, column) === TYPE_NUMBER && model.getCellContent(sheet, row, column).startsWith("=")) {
+        copy.updateRangeStyle({ sheet, row, column, width: 1, height: 1 }, "num_fmt", "0.00000000000000E+00");
+      }
+    });
+  });
+  return copy;
+}
+
+export function plainValue(model: Model, exact: Model, sheet: number, row: number, column: number): PlainValue {
+  const type = model.getCellType(sheet, row, column);
+  const shown = model.getFormattedCellValue(sheet, row, column);
+  if (type === TYPE_BOOLEAN) return shown.toUpperCase() === "TRUE";
+  if (type !== TYPE_NUMBER) return shown === "" ? null : shown;
+  if (isDateFormat(model.getCellStyle(sheet, row, column).style.num_fmt)) return shown;
+  const content = model.getCellContent(sheet, row, column);
+  const value = Number(content.startsWith("=") ? exact.getFormattedCellValue(sheet, row, column) : content);
+  return Number.isFinite(value) ? value : shown;
 }
 
 export interface SelectionSummary {
@@ -109,22 +112,22 @@ export interface SelectionSummary {
   max: number | null;
 }
 
-export function summarize(values: CellValue[]): SelectionSummary {
-  const filled = values.filter((value) => displayValue(value) !== "");
-  const numbers = filled.map((value) => (typeof value === "number" ? value : isFormula(value) && typeof value.result === "number" ? value.result : null)).filter((value): value is number => value !== null);
+export function summarize(values: PlainValue[]): SelectionSummary {
+  const filled = values.filter((value) => value !== null && value !== "");
+  const numbers = filled.filter((value): value is number => typeof value === "number");
   const sum = numbers.reduce((total, value) => total + value, 0);
   return {
     count: filled.length,
     numbers: numbers.length,
     sum,
     average: numbers.length ? sum / numbers.length : null,
-    min: numbers.length ? Math.min(...numbers) : null,
-    max: numbers.length ? Math.max(...numbers) : null,
+    min: numbers.length ? numbers.reduce((a, b) => Math.min(a, b)) : null,
+    max: numbers.length ? numbers.reduce((a, b) => Math.max(a, b)) : null,
   };
 }
 
 /** Rows of a sheet as objects keyed by the header row, for JSON export. */
-export function rowsToObjects(rows: (string | number | boolean | null)[][]): Record<string, string | number | boolean | null>[] {
+export function rowsToObjects(rows: PlainValue[][]): Record<string, PlainValue>[] {
   const [header, ...body] = rows;
   if (!header) return [];
   const keys = header.map((cell, index) => {
@@ -132,4 +135,29 @@ export function rowsToObjects(rows: (string | number | boolean | null)[][]): Rec
     return header.slice(0, index).some((other) => String(other) === name) ? `${name}_${index + 1}` : name;
   });
   return body.filter((row) => row.some((cell) => cell !== null && cell !== "")).map((row) => Object.fromEntries(keys.map((key, index) => [key, row[index] ?? null])));
+}
+
+/** Parts of an .xlsx file that the engine drops when the workbook is saved again. */
+export function unsupportedParts(bytes: Uint8Array): string[] {
+  const names: string[] = [];
+  const sheets = unzipSync(bytes, {
+    filter: ({ name }) => {
+      names.push(name);
+      return /^xl\/worksheets\/[^/]+\.xml$/.test(name);
+    },
+  });
+  const has = (pattern: RegExp): boolean => names.some((name) => pattern.test(name));
+  const xml = Object.values(sheets).map((sheet) => strFromU8(sheet));
+  const inSheet = (tag: string): boolean => xml.some((text) => text.includes(`<${tag}`));
+  const found: [string, boolean][] = [
+    ["images", has(/^xl\/media\//)],
+    ["charts", has(/^xl\/charts\//)],
+    ["comments", has(/^xl\/(threaded)?comments/i)],
+    ["pivot tables", has(/^xl\/pivotTables\//)],
+    ["macros", has(/vbaProject\.bin$/)],
+    ["drop-down lists and input rules", inSheet("dataValidation")],
+    ["filters", inSheet("autoFilter")],
+    ["sheet protection", inSheet("sheetProtection")],
+  ];
+  return found.filter(([, present]) => present).map(([label]) => label);
 }

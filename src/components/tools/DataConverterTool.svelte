@@ -13,6 +13,7 @@
   import { EditorView } from "@codemirror/view";
   import { json } from "@codemirror/lang-json";
   import { yaml as yamlLang } from "@codemirror/lang-yaml";
+  import { parseJsonLines, stringifyJsonLines } from "../../lib/json-patch.ts";
   import {
     createDarkModeObserver,
     getInitialDarkMode,
@@ -20,7 +21,7 @@
     editorHeightExtension,
   } from "../../lib/codemirror.js";
 
-   type Format = "json" | "yaml" | "toml" | "toon" | "xml" | "ini" | "csv" | "properties";
+   type Format = "json" | "jsonl" | "yaml" | "toml" | "toon" | "xml" | "ini" | "csv" | "properties";
   type IndentType = "2" | "4" | "tab";
 
   let sourceFormat = $state<Format>("json");
@@ -43,6 +44,7 @@
 
    const formatLabels: Record<Format, string> = {
      json: "JSON",
+     jsonl: "JSON Lines",
      yaml: "YAML",
      toml: "TOML",
      toon: "TOON",
@@ -112,6 +114,8 @@
      switch (format) {
        case "json":
          return JSON.parse(text);
+       case "jsonl":
+         return parseJsonLines(text);
        case "yaml":
          return YAML.parse(text);
        case "toml":
@@ -140,6 +144,8 @@
      switch (format) {
        case "json":
          return JSON.stringify(processedData, null, indent);
+       case "jsonl":
+         return stringifyJsonLines(processedData);
        case "yaml":
          return YAML.stringify(processedData, {
            indent: typeof indent === "string" ? 2 : indent,
@@ -202,6 +208,7 @@
    const getLanguageExtension = (format: Format) => {
      switch (format) {
        case "json":
+       case "jsonl":
          return json();
        case "yaml":
        case "toml":
@@ -642,6 +649,7 @@
            class="px-2 py-1 text-sm bg-(--color-bg) border border-(--color-border) text-(--color-text) focus:border-(--color-text-light) outline-none hover:cursor-pointer"
          >
            <option value="json">JSON</option>
+           <option value="jsonl">JSON Lines</option>
            <option value="yaml">YAML</option>
            <option value="toml">TOML</option>
            <option value="toon">TOON</option>
@@ -677,6 +685,7 @@
            class="px-2 py-1 text-sm bg-(--color-bg) border border-(--color-border) text-(--color-text) focus:border-(--color-text-light) outline-none hover:cursor-pointer"
          >
            <option value="json">JSON</option>
+           <option value="jsonl">JSON Lines</option>
            <option value="yaml">YAML</option>
            <option value="toml">TOML</option>
            <option value="toon">TOON</option>

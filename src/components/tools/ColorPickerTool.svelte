@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { formatOklab, formatOklch, oklchToRgb, parseOklch, rgbToOklab, rgbToOklch } from "../../lib/oklch.ts";
+
   type Tab = "picker" | "palette";
 
   interface RGB {
@@ -739,6 +741,27 @@
     }, 2000);
   }
 
+  let oklchClipped = $state(false);
+  let oklchString = $derived(formatOklch(rgbToOklch(rgbValue), alpha));
+  let oklabString = $derived(formatOklab(rgbToOklab(rgbValue), alpha));
+
+  $effect(() => {
+    if (oklchClipped && hexValue !== clippedHex) oklchClipped = false;
+  });
+
+  let clippedHex = "";
+
+  function handleOklchInput(e: Event) {
+    const parsed = parseOklch((e.target as HTMLInputElement).value);
+    if (!parsed) return;
+    const { rgb, clipped } = oklchToRgb(parsed.color);
+    rgbValue = rgb;
+    alpha = parsed.alpha;
+    updateFromRgb(rgb);
+    clippedHex = hexValue;
+    oklchClipped = clipped;
+  }
+
   let hexString = $derived(hexValue.toUpperCase());
   let hex8String = $derived(
     hexValue.toUpperCase() +
@@ -1030,6 +1053,31 @@
           />
         </div>
 
+        <!-- OKLCH -->
+        <div class="p-4 border border-(--color-border) bg-(--color-bg-alt)">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium">OKLCH</span>
+            <button
+              onclick={() => copyToClipboard("oklch", oklchString)}
+              class="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-colors"
+            >
+              {copied === "oklch" ? "Copied!" : "Copy"}
+            </button>
+          </div>
+          <input
+            type="text"
+            aria-label="OKLCH"
+            value={oklchString}
+            oninput={handleOklchInput}
+            onblur={(e) => (e.currentTarget.value = oklchString)}
+            class="w-full px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) font-mono text-sm focus:outline-none focus:border-(--color-accent)"
+            placeholder="oklch(70% 0.15 200)"
+          />
+          {#if oklchClipped}
+            <p class="mt-2 text-xs text-(--color-text-muted)">This color is outside sRGB. The closest sRGB color is shown.</p>
+          {/if}
+        </div>
+
         <details class="border border-(--color-border) bg-(--color-bg-alt)">
           <summary
             class="px-4 py-2 cursor-pointer text-sm font-medium text-(--color-accent) hover:bg-(--color-bg) transition-colors"
@@ -1124,6 +1172,22 @@
               class="px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) font-mono text-sm"
             >
               {hwbString}
+            </div>
+          </div>
+
+          <!-- OKLAB -->
+          <div class="p-4 border border-(--color-border) bg-(--color-bg-alt)">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium">OKLAB</span>
+              <button
+                onclick={() => copyToClipboard("oklab", oklabString)}
+                class="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-colors"
+              >
+                {copied === "oklab" ? "Copied!" : "Copy"}
+              </button>
+            </div>
+            <div class="px-3 py-2 border border-(--color-border) bg-(--color-bg) text-(--color-text) font-mono text-sm">
+              {oklabString}
             </div>
           </div>
 

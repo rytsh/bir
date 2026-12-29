@@ -25,6 +25,26 @@ type SOARecord struct {
 	MinTTL  uint32 `json:"minTtl"`
 }
 
+type CAARecord struct {
+	Flag  uint8  `json:"flag"`
+	Tag   string `json:"tag"`
+	Value string `json:"value"`
+}
+
+type SRVRecord struct {
+	Target   string `json:"target"`
+	Port     uint16 `json:"port"`
+	Priority uint16 `json:"priority"`
+	Weight   uint16 `json:"weight"`
+}
+
+type DSRecord struct {
+	KeyTag     uint16 `json:"keyTag"`
+	Algorithm  uint8  `json:"algorithm"`
+	DigestType uint8  `json:"digestType"`
+	Digest     string `json:"digest"`
+}
+
 type DNSResponse struct {
 	Domain  string            `json:"domain,omitempty"`
 	IP      string            `json:"ip,omitempty"`
@@ -35,13 +55,16 @@ type DNSResponse struct {
 }
 
 type DNSRecords struct {
-	A     []string   `json:"A,omitempty"`
-	AAAA  []string   `json:"AAAA,omitempty"`
-	MX    []MXRecord `json:"MX,omitempty"`
-	TXT   []string   `json:"TXT,omitempty"`
-	CNAME []string   `json:"CNAME,omitempty"`
-	NS    []string   `json:"NS,omitempty"`
-	SOA   *SOARecord `json:"SOA,omitempty"`
+	A     []string    `json:"A,omitempty"`
+	AAAA  []string    `json:"AAAA,omitempty"`
+	MX    []MXRecord  `json:"MX,omitempty"`
+	TXT   []string    `json:"TXT,omitempty"`
+	CNAME []string    `json:"CNAME,omitempty"`
+	NS    []string    `json:"NS,omitempty"`
+	SOA   *SOARecord  `json:"SOA,omitempty"`
+	CAA   []CAARecord `json:"CAA,omitempty"`
+	SRV   []SRVRecord `json:"SRV,omitempty"`
+	DS    []DSRecord  `json:"DS,omitempty"`
 }
 
 // DNS handles DNS lookup requests
@@ -200,6 +223,8 @@ func handleForwardLookup(c *ada.Context, domain string) error {
 	} else if !isNotFoundError(err) {
 		errors["NS"] = simplifyError(err)
 	}
+
+	lookupExtraRecords(ctx, domain, records, errors)
 
 	response := DNSResponse{
 		Domain:  domain,

@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import QueryPlanTool from "../../components/tools/QueryPlanTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/converter/query-plan");
+---
+
+<Layout title="PostgreSQL EXPLAIN Visualizer" description={tool?.description} keywords={tool?.keywords} currentPath="/converter/query-plan">
+  <h1 slot="navbar-title">Query Plan</h1>
+  <QueryPlanTool client:load />
+</Layout>

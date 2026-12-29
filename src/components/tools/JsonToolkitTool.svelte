@@ -14,8 +14,9 @@
     editorHeightExtension,
   } from "../../lib/codemirror.js";
   import { generateTypes, inferJsonSchema, type TypeTarget } from "../../lib/jsonTypes.js";
+  import { applyMergePatch, applyPatch, createMergePatch, createPatch, parseJsonLines, type PatchFormat } from "../../lib/json-patch.ts";
 
-  type Tab = "query" | "schema" | "types";
+  type Tab = "query" | "schema" | "types" | "patch";
 
   interface QueryMatch {
     path: string;
@@ -70,6 +71,10 @@
   let schemaInput = $state("");
   let schemaDraft = $state<"2020-12" | "draft-07">("2020-12");
 
+  let patchAction = $state<"create" | "apply">("create");
+  let patchFormat = $state<PatchFormat>("patch");
+  let patchInput = $state("");
+
   let typeTarget = $state<TypeTarget>("typescript");
   let rootName = $state("Root");
   let optionalNullable = $state(true);
@@ -79,6 +84,13 @@
     try {
       return { value: JSON.parse(text) };
     } catch (jsonError) {
+      if (/^\s*[[{].*\n\s*[[{]/.test(text)) {
+        try {
+          return { value: parseJsonLines(text) };
+        } catch {
+          // Not JSON Lines, so try YAML
+        }
+      }
       try {
         const value = YAML.parse(text);
         if (value !== null && typeof value === "object") return { value };
@@ -157,6 +169,19 @@
     }
   });
 
+  let patchResult = $derived.by((): { output: string; error: string } => {
+    if (parsed.value === undefined || !patchInput.trim()) return { output: "", error: "" };
+    try {
+      const other: unknown = JSON.parse(patchInput);
+      const result = patchAction === "create"
+        ? (patchFormat === "patch" ? createPatch(parsed.value, other) : createMergePatch(parsed.value, other))
+        : (patchFormat === "patch" ? applyPatch(parsed.value, other) : applyMergePatch(parsed.value, other));
+      return { output: JSON.stringify(result, null, 2), error: "" };
+    } catch (e) {
+      return { output: "", error: e instanceof Error ? e.message : "Invalid patch" };
+    }
+  });
+
   let typesOutput = $derived.by((): string => {
     if (parsed.value === undefined) return "";
     try {
@@ -215,6 +240,7 @@
     { id: "query", label: "JSONPath Query" },
     { id: "schema", label: "Schema Validate" },
     { id: "types", label: "Generate Types" },
+    { id: "patch", label: "Patch" },
   ];
 </script>
 
@@ -274,7 +300,7 @@
       <div class="flex-1 border border-(--color-border) overflow-hidden min-h-0">
         <CodeMirror
           bind:value={jsonInput}
-          placeholder="Paste JSON (or YAML) here..."
+          placeholder="Paste JSON, JSON Lines, or YAML here..."
           extensions={editorExtensions}
         />
       </div>
@@ -399,6 +425,54 @@
           {:else}
             <p class="text-xs text-(--color-text-muted)">Enter a schema to validate the JSON input.</p>
           {/if}
+        </div>
+      {:else if activeTab === "patch"}
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <select
+            bind:value={patchAction}
+            aria-label="Action"
+            class="px-2 py-1 text-sm bg-(--color-bg) border border-(--color-border) text-(--color-text) outline-none"
+          >
+            <option value="create">Create a patch</option>
+            <option value="apply">Apply a patch</option>
+          </select>
+          <select
+            bind:value={patchFormat}
+            aria-label="Patch format"
+            class="px-2 py-1 text-sm bg-(--color-bg) border border-(--color-border) text-(--color-text) outline-none"
+          >
+            <option value="patch">JSON Patch (RFC 6902)</option>
+            <option value="merge">Merge Patch (RFC 7396)</option>
+          </select>
+        </div>
+        <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium mb-2">
+          {patchAction === "create" ? "Changed JSON" : "Patch"}
+        </span>
+        <div class="flex-1 border border-(--color-border) overflow-hidden min-h-[160px]">
+          <CodeMirror
+            bind:value={patchInput}
+            placeholder={patchAction === "create" ? "Paste the new version of the JSON..." : patchFormat === "patch" ? '[{ "op": "replace", "path": "/store/open", "value": false }]' : '{ "store": { "open": false } }'}
+            extensions={editorExtensions}
+          />
+        </div>
+        {#if patchResult.error}
+          <div class="mt-3 p-3 bg-(--color-error-bg) border border-(--color-error-border) text-(--color-error-text) text-sm">
+            {patchResult.error}
+          </div>
+        {/if}
+        <div class="mt-3 flex justify-between items-center mb-2">
+          <span class="text-xs uppercase tracking-wider text-(--color-text-light) font-medium">
+            {patchAction === "create" ? "Patch" : "Result"}
+          </span>
+          <button
+            onclick={() => handleCopy(patchResult.output, "patch")}
+            class="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-colors"
+          >
+            {copiedKey === "patch" ? "Copied!" : "Copy"}
+          </button>
+        </div>
+        <div class="flex-1 border border-(--color-border) overflow-hidden min-h-[160px]">
+          <CodeMirror value={patchResult.output} extensions={[...readOnlyExtensions, json()]} />
         </div>
       {:else}
         <div class="flex flex-wrap items-center gap-3 mb-3">

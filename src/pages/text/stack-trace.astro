@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import StackTraceTool from "../../components/tools/StackTraceTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/text/stack-trace");
+---
+
+<Layout title="Stack Trace Decoder - Source Map Lookup" description={tool?.description} keywords={tool?.keywords} currentPath="/text/stack-trace">
+  <h1 slot="navbar-title">Stack Trace Decoder</h1>
+  <StackTraceTool client:load />
+</Layout>

@@ -1,4 +1,17 @@
 <script lang="ts">
+  import SubnetIpv6 from "./SubnetIpv6.svelte";
+  import SubnetPlanner from "./SubnetPlanner.svelte";
+
+  type Tab = "ipv4" | "ipv6" | "split" | "merge";
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "ipv4", label: "IPv4" },
+    { id: "ipv6", label: "IPv6" },
+    { id: "split", label: "Split" },
+    { id: "merge", label: "Merge" },
+  ];
+  let activeTab = $state<Tab>("ipv4");
+
   // Input state
   let ipInput = $state("");
   let cidrInput = $state("24");
@@ -297,6 +310,27 @@
 </script>
 
 <div class="h-full flex flex-col">
+  <div class="mb-4">
+    <div class="p-1 bg-(--color-border) inline-flex gap-1">
+      {#each tabs as tab (tab.id)}
+        <button
+          class="px-3 py-1 text-sm font-medium transition-colors {activeTab === tab.id
+            ? 'bg-(--color-text) text-(--color-btn-text)'
+            : 'text-(--color-text-muted) hover:text-(--color-text)'}"
+          aria-pressed={activeTab === tab.id}
+          onclick={() => (activeTab = tab.id)}
+        >
+          {tab.label}
+        </button>
+      {/each}
+    </div>
+  </div>
+
+  {#if activeTab === "ipv6"}
+    <SubnetIpv6 />
+  {:else if activeTab !== "ipv4"}
+    <SubnetPlanner mode={activeTab} />
+  {:else}
   <!-- Input Section -->
   <div class="mb-4 p-4 bg-(--color-bg-alt) border border-(--color-border)">
     <div class="flex justify-between items-center mb-3">
@@ -463,6 +497,8 @@
     <div class="flex-1 flex items-center justify-center p-4 bg-(--color-bg-alt) border border-(--color-border)">
       <span class="text-sm text-(--color-text-muted)">Enter an IP address to calculate subnet details</span>
     </div>
+  {/if}
+
   {/if}
 
   <!-- Info Section -->

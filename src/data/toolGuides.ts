@@ -568,30 +568,95 @@ export const toolGuides: Record<string, ToolGuide> = {
   spreadsheet: {
     title: "XLSX Viewer & Editor Online – Open Excel Files in the Browser",
     intro:
-      "Spreadsheet opens Excel workbooks (.xlsx) and CSV or TSV files without Excel or an account. Switch between sheets, edit cells and formulas in a formula bar, paste ranges from Excel or Google Sheets, search the sheet, and see the count, sum, average, minimum, and maximum of any selection. Save the workbook as .xlsx or export the current sheet as CSV or JSON. The file is processed in your browser.",
+      "Spreadsheet opens Excel workbooks (.xlsx) and CSV or TSV files without Excel or an account. Formulas are calculated as you type. Drag column and row borders to resize them, format and merge cells, freeze rows, and undo changes. Save the workbook as .xlsx or export the current sheet as CSV or JSON.",
     steps: [
-      "Open an .xlsx, .csv, or .tsv file, or start a new workbook.",
-      "Click a cell and type, press Enter or double-click to edit, and use the formula bar for long values and formulas.",
-      "Select a range with Shift and the arrow keys or by dragging to see its sum and average.",
-      "Enter an address such as B12 to jump to a cell. In Find, press Enter to jump to the next match.",
-      "Use Ctrl/⌘+C or Ctrl/⌘+V to copy or paste a selection, and Delete to clear its contents.",
-      "Download the result as XLSX, or the current sheet as CSV or JSON.",
+      "Open an .xlsx, .csv, or .tsv file, or start typing in the empty workbook.",
+      "Drag the border between two column letters or row numbers to change the size.",
+      "Use the toolbar for number formats, fonts, colors, borders, and alignment. Right-click for rows and columns.",
+      "Select a range to see its count, sum, average, minimum, and maximum below the sheet.",
+      "Choose Export to save the workbook as XLSX, or the current sheet as CSV or JSON.",
     ],
     faq: [
-      {
-        question: "Are formulas calculated?",
-        answer:
-          "Existing formulas show their last saved result. New or edited formulas are stored in the file and calculated when it is opened in Excel, LibreOffice, or Google Sheets.",
-      },
-      {
-        question: "Can I open old .xls files?",
-        answer: "No. Save them as .xlsx in Excel or LibreOffice first. Password-protected workbooks are also not supported.",
-      },
-      {
-        question: "How do I convert Excel to JSON?",
-        answer: "Open the workbook, pick a sheet, and choose JSON. The first row becomes the keys, and each following row becomes an object.",
-      },
+      { question: "Are formulas calculated?", answer: "Yes. Results update when you change a cell. The engine is IronCalc, which supports most common Excel functions but not all of them." },
+      { question: "What is lost when I edit an Excel file?", answer: "Images, charts, comments, pivot tables, macros, drop-down lists, filters, and sheet protection are not kept. The tool warns you when a file has them, so keep the original." },
+      { question: "Can I open old .xls files?", answer: "No. Save them as .xlsx in Excel or LibreOffice first. Password-protected workbooks are also not supported." },
+      { question: "How do I convert Excel to JSON?", answer: "Open the workbook, pick a sheet, and export JSON. The first row becomes the keys, and each following row becomes an object." },
       { question: "Is my spreadsheet uploaded?", answer: privacyAnswer },
+    ],
+  },
+  webhook: {
+    title: "Webhook Signature Verifier – GitHub, Stripe, Slack, Shopify",
+    intro:
+      "Check whether a webhook signature matches its secret and body. When it does not, the tool tries common causes, such as reformatted JSON, a changed line break, or a secret in the wrong encoding.",
+    steps: [
+      "Choose the service that sent the webhook.",
+      "Paste the secret and the signature header.",
+      "Paste the raw request body and read the result.",
+    ],
+    faq: [
+      { question: "Why does my signature not match?", answer: "Most often the body was parsed and formatted again before the check. The signature covers the exact bytes that were sent, so use the raw request body." },
+      { question: "Why is a valid signature rejected by my server?", answer: "Stripe, Slack, and Standard Webhooks also sign the time. Libraries usually reject messages older than five minutes." },
+      { question: "Is my secret uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "stack-trace": {
+    title: "Stack Trace Decoder – Read Minified JavaScript Errors with Source Maps",
+    intro:
+      "Paste an error from a minified JavaScript app and add its source maps to see the original files, lines, and code.",
+    steps: [
+      "Paste the stack trace.",
+      "Add the .map files. The tool lists the files that still need one.",
+      "Open a step to see the original code around it.",
+    ],
+    faq: [
+      { question: "Which source maps work?", answer: "Version 3 source maps, as separate files or inside a JavaScript file. The map must come from the same build as the error." },
+      { question: "Why is there no code?", answer: "Some source maps leave out the source code. You still get the file name and line." },
+      { question: "Are my source maps uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "mail-headers": {
+    title: "Email Header Analyzer – Route, Delays, SPF, DKIM, and DMARC",
+    intro:
+      "Paste the headers of an email to see each server it passed, where it was delayed, and whether SPF, DKIM, and DMARC passed. You can also check SPF and DMARC records for mistakes.",
+    steps: [
+      "Open the original message in your mail app and copy it.",
+      "Paste it here and read the checks.",
+      "Look at the route to find slow steps.",
+    ],
+    faq: [
+      { question: "Does a pass mean the email is safe?", answer: "No. It means the sending domain is genuine. A scammer can own a domain that passes every check." },
+      { question: "Does it verify the DKIM signature?", answer: "No. It shows the result that the receiving mail server reported." },
+      { question: "Is my email uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "query-plan": {
+    title: "PostgreSQL EXPLAIN Visualizer – Find Slow Steps",
+    intro:
+      "Paste the output of EXPLAIN to see the plan as a tree. The tool shows the time of each step and points out wrong row estimates, large table scans, and work that did not fit in memory.",
+    steps: [
+      "Run EXPLAIN (ANALYZE, BUFFERS) before your query.",
+      "Paste the text or JSON output.",
+      "Start with the longest bar and the points to check.",
+    ],
+    faq: [
+      { question: "Is EXPLAIN ANALYZE safe?", answer: "It runs the query. For INSERT, UPDATE, or DELETE, run it inside a transaction and roll it back." },
+      { question: "Does it support MySQL?", answer: "No. It reads PostgreSQL plans." },
+      { question: "Is my query plan uploaded?", answer: privacyAnswer },
+    ],
+  },
+  "data-query": {
+    title: "Query Parquet, CSV, and JSON with SQL Online",
+    intro:
+      "Open Parquet, CSV, and JSON files and query them with SQL. DuckDB runs in your browser, so you can filter, group, and join files without a database.",
+    steps: [
+      "Open one or more files. Each file becomes a table.",
+      "Write a query and press Ctrl/⌘+Enter.",
+      "Export the full result as CSV, JSON, or Parquet.",
+    ],
+    faq: [
+      { question: "How large can a file be?", answer: "Files are read in parts, but results must fit in browser memory. Parquet files work best for large data." },
+      { question: "What is downloaded?", answer: "The first use downloads DuckDB, about 36 MB. For Parquet and JSON files DuckDB also downloads a reader from extensions.duckdb.org." },
+      { question: "Is my data uploaded?", answer: "No. Queries run in your browser and your files are not sent. Only the DuckDB engine and its readers are downloaded." },
     ],
   },
   "webusb-tester": {

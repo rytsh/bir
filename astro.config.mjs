@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@astrojs/react";
@@ -65,7 +66,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,ico,png,svg,woff2,wasm,jpg}"],
-        globIgnores: ["**/pandoc.wasm", "**/ffmpeg-core.wasm", "**/wasm/3d/**"],
+        globIgnores: ["**/pandoc.wasm", "**/ffmpeg-core.wasm", "**/wasm/3d/**", "**/duckdb-*"],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024, // 30 MiB
         navigateFallback: null,
         cleanupOutdatedCaches: true,
@@ -125,6 +126,12 @@ export default defineConfig({
     }),
   ],
   vite: {
+    resolve: {
+      alias: [
+        // The workbook UI must share one engine with the XLSX import and export.
+        { find: /^@ironcalc\/wasm$/, replacement: fileURLToPath(import.meta.resolve("@ironcalc/wasm-xlsx")) },
+      ],
+    },
     plugins: [
       tailwindcss(),
       viteStaticCopy({
@@ -205,7 +212,7 @@ export default defineConfig({
       // basicSsl(),
     ],
     optimizeDeps: {
-      exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util"],
+      exclude: ["@ffmpeg/ffmpeg", "@ffmpeg/util", "@ironcalc/wasm-xlsx"],
       include: ["mediabunny", "@mediabunny/aac-encoder", "@plussub/srt-vtt-parser", "idb-keyval"],
     },
   },

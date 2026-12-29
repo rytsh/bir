@@ -5,6 +5,7 @@ go 1.27
 require (
 	github.com/altcha-org/altcha-lib-go/v2 v2.4.0
 	github.com/likexian/whois v1.15.7
+	github.com/miekg/dns v1.1.72
 	github.com/rakunlabs/ada v0.5.3
 	github.com/rakunlabs/ada/middleware/cors v0.5.3
 	github.com/rakunlabs/chu v0.5.0
@@ -24,6 +25,9 @@ require (
 	github.com/twmb/tlscfg v1.3.0 // indirect
 	github.com/xhit/go-str2duration/v2 v2.2.0 // indirect
 	golang.org/x/crypto v0.57.0 // indirect
+	golang.org/x/mod v0.31.0 // indirect
 	golang.org/x/net v0.59.0 // indirect
+	golang.org/x/sync v0.19.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
+	golang.org/x/tools v0.40.0 // indirect
 )

@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import DataQueryTool from "../../components/tools/DataQueryTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/converter/data-query");
+---
+
+<Layout title="Data Query - SQL for Parquet, CSV, and JSON" description={tool?.description} keywords={tool?.keywords} currentPath="/converter/data-query">
+  <h1 slot="navbar-title">Data Query</h1>
+  <DataQueryTool client:load />
+</Layout>

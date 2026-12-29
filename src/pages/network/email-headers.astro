@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import MailHeadersTool from "../../components/tools/MailHeadersTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/network/email-headers");
+---
+
+<Layout title="Email Header Analyzer - Route, SPF, DKIM, DMARC" description={tool?.description} keywords={tool?.keywords} currentPath="/network/email-headers">
+  <h1 slot="navbar-title">Email Headers</h1>
+  <MailHeadersTool client:load />
+</Layout>

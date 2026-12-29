@@ -1,0 +1,12 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import WebhookTool from "../../components/tools/WebhookTool.svelte";
+import { getToolByPath } from "../../data/tools";
+
+const tool = getToolByPath("/codecs/webhook");
+---
+
+<Layout title="Webhook Signature Verifier - GitHub, Stripe, Slack" description={tool?.description} keywords={tool?.keywords} currentPath="/codecs/webhook">
+  <h1 slot="navbar-title">Webhook Signature</h1>
+  <WebhookTool client:load />
+</Layout>

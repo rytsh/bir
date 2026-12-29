@@ -12,6 +12,36 @@
     priority: number;
   }
 
+  interface SOARecord {
+    ns: string;
+    mbox: string;
+    serial: number;
+    refresh: number;
+    retry: number;
+    expire: number;
+    minTtl: number;
+  }
+
+  interface CAARecord {
+    flag: number;
+    tag: string;
+    value: string;
+  }
+
+  interface SRVRecord {
+    target: string;
+    port: number;
+    priority: number;
+    weight: number;
+  }
+
+  interface DSRecord {
+    keyTag: number;
+    algorithm: number;
+    digestType: number;
+    digest: string;
+  }
+
   interface DNSRecords {
     A?: string[];
     AAAA?: string[];
@@ -19,6 +49,10 @@
     TXT?: string[];
     CNAME?: string[];
     NS?: string[];
+    SOA?: SOARecord;
+    CAA?: CAARecord[];
+    SRV?: SRVRecord[];
+    DS?: DSRecord[];
   }
 
   interface DNSResponse {
@@ -41,6 +75,10 @@
     { key: "TXT", label: "TXT", description: "Text records (SPF, DKIM, etc.)" },
     { key: "CNAME", label: "CNAME", description: "Canonical name aliases" },
     { key: "NS", label: "NS", description: "Nameservers" },
+    { key: "SOA", label: "SOA", description: "Zone settings" },
+    { key: "CAA", label: "CAA", description: "Allowed certificate authorities" },
+    { key: "SRV", label: "SRV", description: "Services, for names like _sip._tcp.example.com" },
+    { key: "DS", label: "DS (DNSSEC)", description: "DNSSEC keys at the parent zone" },
   ];
 
   const presets = [
@@ -144,15 +182,30 @@
     error = "";
   }
 
-  function getRecordCount(records: DNSRecords | undefined, key: string): number {
-    if (!records) return 0;
-    const value = records[key as keyof DNSRecords];
-    if (Array.isArray(value)) return value.length;
-    return 0;
+  interface DisplayRecord {
+    text: string;
+    copy: string;
   }
 
-  function formatMXRecord(mx: MXRecord): string {
-    return `${mx.host} (priority: ${mx.priority})`;
+  function getRecords(records: DNSRecords | undefined, key: string): DisplayRecord[] {
+    if (!records) return [];
+    const same = (text: string): DisplayRecord => ({ text, copy: text });
+    switch (key) {
+      case "MX":
+        return (records.MX ?? []).map((mx) => ({ text: `${mx.host} (priority: ${mx.priority})`, copy: mx.host }));
+      case "SOA": {
+        const soa = records.SOA;
+        return soa ? [same(`${soa.ns} ${soa.mbox} (serial: ${soa.serial}, refresh: ${soa.refresh}, retry: ${soa.retry}, expire: ${soa.expire}, minimum TTL: ${soa.minTtl})`)] : [];
+      }
+      case "CAA":
+        return (records.CAA ?? []).map((caa) => same(`${caa.flag} ${caa.tag} "${caa.value}"`));
+      case "SRV":
+        return (records.SRV ?? []).map((srv) => ({ text: `${srv.target}:${srv.port} (priority: ${srv.priority}, weight: ${srv.weight})`, copy: `${srv.target}:${srv.port}` }));
+      case "DS":
+        return (records.DS ?? []).map((ds) => same(`${ds.keyTag} ${ds.algorithm} ${ds.digestType} ${ds.digest}`));
+      default:
+        return ((records[key as keyof DNSRecords] as string[] | undefined) ?? []).map(same);
+    }
   }
 </script>
 
@@ -260,8 +313,8 @@
           </h2>
           <div class="space-y-3">
             {#each recordTypes as recordType}
-              {@const records = result.records?.[recordType.key as keyof DNSRecords]}
-              {@const count = getRecordCount(result.records, recordType.key)}
+              {@const records = getRecords(result.records, recordType.key)}
+              {@const count = records.length}
               <div class="p-3 bg-(--color-bg) border border-(--color-border)">
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
@@ -274,14 +327,13 @@
                   </div>
                   <span class="text-xs text-(--color-text-muted)">{recordType.description}</span>
                 </div>
-                {#if records && Array.isArray(records) && records.length > 0}
+                {#if count > 0}
                   <div class="space-y-1">
                     {#each records as record, i}
-                      {@const displayValue = recordType.key === "MX" ? formatMXRecord(record as MXRecord) : (record as string)}
                       <div class="flex items-center justify-between gap-2 py-1">
-                        <span class="font-mono text-sm text-(--color-text) break-all">{displayValue}</span>
+                        <span class="font-mono text-sm text-(--color-text) break-all">{record.text}</span>
                         <button
-                          onclick={() => handleCopy(`${recordType.key}-${i}`, recordType.key === "MX" ? (record as MXRecord).host : (record as string))}
+                          onclick={() => handleCopy(`${recordType.key}-${i}`, record.copy)}
                           class="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-colors shrink-0"
                         >
                           {copiedField === `${recordType.key}-${i}` ? "Copied!" : "Copy"}
@@ -355,6 +407,6 @@
     <strong class="text-(--color-text)">About DNS Lookup:</strong>
     DNS (Domain Name System) translates domain names to IP addresses. This tool queries DNS servers
     for various record types including A (IPv4), AAAA (IPv6), MX (mail servers), TXT (text records),
-    CNAME (aliases), and NS (nameservers). Reverse DNS (PTR) maps IP addresses back to hostnames.
+    CNAME (aliases), NS (nameservers), SOA, CAA, SRV, and DS. Reverse DNS (PTR) maps IP addresses back to hostnames.
   </div>
 </div>
