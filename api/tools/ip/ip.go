@@ -14,6 +14,12 @@ type Response struct {
 // getClientIP extracts the client IP address from the request,
 // checking various headers that proxies might set.
 func getClientIP(r *http.Request) string {
+	// X-Real-IP comes first: turna sets it to the verified client address,
+	// while the first X-Forwarded-For entry can be forged by the client.
+	if xri := r.Header.Get("X-Real-IP"); xri != "" {
+		return strings.TrimSpace(xri)
+	}
+
 	// Check X-Forwarded-For header (comma-separated list, first is client)
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		ips := strings.Split(xff, ",")
@@ -23,11 +29,6 @@ func getClientIP(r *http.Request) string {
 				return ip
 			}
 		}
-	}
-
-	// Check X-Real-IP header (commonly set by Nginx)
-	if xri := r.Header.Get("X-Real-IP"); xri != "" {
-		return strings.TrimSpace(xri)
 	}
 
 	// Check CF-Connecting-IP header (Cloudflare)

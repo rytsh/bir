@@ -4,9 +4,22 @@ server:
       address: ":8080"
   http:
     middlewares:
+      # Cloud Run connects from an internal address and adds the client as the
+      # last X-Forwarded-For entry. Earlier entries can be forged.
+      real_ip:
+        real_ip:
+          trusted_proxies:
+            - 127.0.0.0/8
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
+            - ::1/128
+            - fc00::/7
+            - fe80::/10
       rate_limit:
         rate_limit:
-          limit_type: realIP
+          limit_type: ip
           requests: 200
           duration: 1m
       cors:
@@ -33,6 +46,7 @@ server:
       api:
         path: /*
         middlewares:
+          - real_ip
           - cors
           - rate_limit
           - service
