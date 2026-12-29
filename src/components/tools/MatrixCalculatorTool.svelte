@@ -122,6 +122,10 @@
     return math.matrix(finalData as unknown as number[][]) as Matrix;
   }
 
+  // QR and eigenvalues need square roots, so they cannot stay exact fractions.
+  const toNumbers = (matrix: Matrix): Matrix =>
+    math.matrix((matrix.toArray() as MathType[][]).map((row) => row.map((value) => math.number(value as never))) as unknown as number[][]) as Matrix;
+
   function vecToMatrix(arr: string[]): Matrix {
     const data = arr.map((cell) => {
       const t = cell.trim();
@@ -137,7 +141,7 @@
 
   function formatValue(v: MathType): string {
     try {
-      if (useFractions) {
+      if (useFractions && typeof v !== "number") {
         // Detect Fraction object — print as integer when denominator is 1.
         // mathjs may store n/d as BigInt in newer versions, so coerce both
         // to plain Number / String before comparing.
@@ -292,12 +296,12 @@
           return;
         }
         case "qr": {
-          const qr = math.qr(A);
+          const qr = math.qr(toNumbers(A));
           resultDisplay = `Q =\n${formatMatrix(qr.Q)}\n\nR =\n${formatMatrix(qr.R)}`;
           return;
         }
         case "eigen": {
-          const e = math.eigs(A);
+          const e = math.eigs(toNumbers(A));
           const values = e.values;
           const vectors = (e as unknown as { eigenvectors?: { value: MathType; vector: MathType }[] }).eigenvectors;
           let out = `λ = ${formatMatrix(values)}`;

@@ -4,7 +4,7 @@
     STUN_SERVER_PRESETS,
     buildIceServers,
     encodeConnectionData,
-    decodeConnectionData,
+    parseConnectionInput,
     generateShareURL,
     parseURLParams,
     splitFileIntoChunks,
@@ -543,7 +543,7 @@
 
     try {
       error = "";
-      const answerData = decodeConnectionData(remoteConnectionInput.trim());
+      const answerData = parseConnectionInput(remoteConnectionInput);
 
       if (!answerData || answerData.type !== "answer") {
         error = "Invalid answer data";
@@ -571,21 +571,7 @@
     if (!remoteConnectionInput.trim()) return;
 
     try {
-      const input = remoteConnectionInput.trim();
-      let data: ConnectionData | null = null;
-
-      // Check if input is a URL
-      if (input.startsWith("http://") || input.startsWith("https://")) {
-        const urlData = parseURLParams(input);
-        if (urlData) {
-          data = urlData.data;
-        }
-      }
-
-      // If not a URL or URL parsing failed, try decoding as raw data
-      if (!data) {
-        data = decodeConnectionData(input);
-      }
+      const data = parseConnectionInput(remoteConnectionInput);
 
       if (!data) {
         error = "Invalid connection data or URL";
@@ -810,18 +796,7 @@
   }
 
   async function disconnect() {
-    // If using Quick Connect, notify server that we're leaving the room
-    if (connectionMode === "quick" && roomCode) {
-      try {
-        const sender = isHost ? "host" : "guest";
-        await fetch(`${API_URL}/webrtc/room/${roomCode}/leave?sender=${sender}`, {
-          method: "POST",
-        });
-      } catch (err) {
-        console.debug("Failed to notify server of room exit:", err);
-      }
-    }
-
+    // Closing the event stream in cleanup() also tells the server that we left the room.
     cleanup();
     peerConnection = null;
     dataChannel = null;

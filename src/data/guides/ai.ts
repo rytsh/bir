@@ -66,7 +66,7 @@ export const aiGuides: Record<string, ToolGuide> = {
       { question: "How large is the download?", answer: "About 110 MB for Turkish to English and about 632 MB for other pairs with M2M-100. The experimental Hy-MT2 model is about 1.1 GB and needs WebGPU." },
       { question: "Is my text sent to a server?", answer: "No, typed text is translated on your device. Voice input is different: it uses the speech recognition of your browser, which may send the audio to the browser maker." },
       { question: "Is it as good as Google Translate?", answer: "Usually not. These models are much smaller, so expect mistakes in long or unusual sentences. The benefit is that your text stays on your device." },
-      { question: "Why does Telugu or Assamese not work with M2M-100?", answer: "M2M-100 was not trained on these two languages. Choose Hy-MT2 for Telugu. No model here supports Assamese." },
+      { question: "Why is Telugu not in the list?", answer: "M2M-100 was not trained on Telugu. It appears when you choose the Hy-MT2 model." },
     ],
   },
   whisper: {
@@ -81,7 +81,7 @@ export const aiGuides: Record<string, ToolGuide> = {
       "Copy the transcript or download it as a text file.",
     ],
     faq: [
-      { question: "Why is my transcript in the wrong language?", answer: "The auto setting does not detect the language; it uses English. Choose the spoken language from the list." },
+      { question: "Why is my transcript in the wrong language?", answer: "The auto setting detects the language from the first 30 seconds, and the detected language is shown above the text. It can be wrong for short or noisy recordings, so choose the language from the list if you know it. Tiny EN understands only English." },
       { question: "Can I make subtitles with it?", answer: "You can see the start and end time of each segment under “Show timestamps”, but there is no SRT export. The download contains only the text." },
       { question: "Which file types can I use?", answer: "Any audio your browser can decode, such as MP3, WAV, or M4A. Many videos work too. If a file fails, convert it to MP3 or WAV first." },
       { question: "Is my audio uploaded?", answer: "No. Only the model is downloaded. Your file or recording is processed in your browser." },

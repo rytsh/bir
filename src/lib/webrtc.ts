@@ -179,3 +179,9 @@ export function formatDuration(seconds: number): string {
   const secs = Math.floor(seconds % 60);
   return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
 }
+
+/** Reads connection data that was pasted as a share link or as raw text. */
+export function parseConnectionInput(input: string): ConnectionData | null {
+  const text = input.trim();
+  return (/^https?:\/\//i.test(text) ? parseURLParams(text)?.data : undefined) ?? decodeConnectionData(text);
+}

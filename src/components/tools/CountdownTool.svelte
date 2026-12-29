@@ -1852,7 +1852,6 @@
 
           <button
             onclick={toggleFullscreen}
-            ontouchstart={toggleFullscreen}
             class="p-3 border border-(--color-border) text-(--color-text) transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-[var(--color-bg)]"
             style="touch-action: manipulation;"
             title={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}

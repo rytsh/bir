@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { encodeEntities } from "../../lib/html-entities.ts";
+
   let width = $state(800);
   let height = $state(600);
   let backgroundColor = $state("#cccccc");
@@ -66,10 +68,10 @@
   function generateSvg() {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect fill="${backgroundColor}" width="${width}" height="${height}"/>
-  <text fill="${textColor}" font-family="${fontFamily}" font-size="${autoFontSize}" x="50%" y="50%" dominant-baseline="middle" text-anchor="middle">${displayText}</text>
+  <text fill="${textColor}" font-family="${encodeEntities(fontFamily)}" font-size="${autoFontSize}" x="50%" y="50%" dominant-baseline="middle" text-anchor="middle">${encodeEntities(displayText)}</text>
 </svg>`;
     svgCode = svg;
-    generatedImage = `data:image/svg+xml;base64,${btoa(svg)}`;
+    generatedImage = `data:image/svg+xml;base64,${btoa(String.fromCharCode(...new TextEncoder().encode(svg)))}`;
   }
 
   function downloadImage() {

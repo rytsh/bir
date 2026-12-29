@@ -109,7 +109,7 @@
       try {
         const compiled = compile(fn.expression) as EvalFunction;
         // Test evaluation to catch errors early
-        compiled.evaluate({ x: 0 });
+        compiled.evaluate({ x: 0, ln: Math.log });
         fn.compiled = compiled;
         fn.error = null;
       } catch (e: unknown) {
@@ -181,7 +181,7 @@
   function evaluateAt(fn: PlotFunction, x: number): number | null {
     if (!fn.compiled) return null;
     try {
-      const result = fn.compiled.evaluate({ x });
+      const result = fn.compiled.evaluate({ x, ln: Math.log });
       if (typeof result === "number" && isFinite(result)) return result;
       return null;
     } catch {

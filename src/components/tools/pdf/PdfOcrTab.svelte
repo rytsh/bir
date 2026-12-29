@@ -90,7 +90,7 @@
       const scale = dpi / 72;
 
       const allText: string[] = [];
-      const ocrPages: { pageIndex: number; words: any[] }[] = [];
+      const textLayers: { bytes: Uint8Array; width: number; height: number }[] = [];
 
       for (let i = 1; i <= doc.numPages; i++) {
         progress = `OCR page ${i}/${doc.numPages}...`;
@@ -105,20 +105,12 @@
         await page.render({ canvasContext: ctx, viewport }).promise;
         const dataUrl = canvas.toDataURL("image/png");
 
-        const { data } = await worker.recognize(dataUrl);
+        const { data } = await worker.recognize(dataUrl, { pdfTextOnly: true }, { text: true, pdf: mode === "searchable" });
         allText.push(data.text);
 
         if (mode === "searchable") {
-          // Capture word boxes in original PDF coordinates (need to scale back from DPI)
-          const words = (data as any).words ?? [];
-          ocrPages.push({
-            pageIndex: i - 1,
-            words: words.map((w: any) => ({
-              text: w.text,
-              bbox: w.bbox, // x0, y0, x1, y1 in pixel coords at scale
-              scaleBack: 1 / scale,
-            })),
-          });
+          // Tesseract writes a page with only invisible text, in a font that covers every language.
+          textLayers.push({ bytes: new Uint8Array(data.pdf!), width: viewport.width / scale, height: viewport.height / scale });
         }
       }
 
@@ -129,29 +121,21 @@
 
       if (mode === "searchable") {
         progress = "Building searchable PDF...";
-        const { PDFDocument, StandardFonts } = await import("pdf-lib");
+        const { PDFDocument, degrees } = await import("pdf-lib");
         const out = await PDFDocument.load(bytes.slice(0));
-        const font = await out.embedFont(StandardFonts.Helvetica);
-        const pages = out.getPages();
-        for (const op of ocrPages) {
-          const page = pages[op.pageIndex];
-          if (!page) continue;
-          const { height: ph } = page.getSize();
-          for (const w of op.words) {
-            const { x0, y0, x1, y1 } = w.bbox;
-            const xPdf = x0 * w.scaleBack;
-            const yPdf = ph - y1 * w.scaleBack;
-            const widthPdf = (x1 - x0) * w.scaleBack;
-            const heightPdf = (y1 - y0) * w.scaleBack;
-            const fontSize = Math.max(4, heightPdf * 0.9);
-            page.drawText(w.text, {
-              x: xPdf,
-              y: yPdf,
-              size: fontSize,
-              font,
-              opacity: 0,
-            });
-          }
+        for (const [index, layer] of textLayers.entries()) {
+          const page = out.getPage(index);
+          const [text] = await out.embedPdf(layer.bytes);
+          const { x, y, width, height } = page.getCropBox();
+          const angle = ((page.getRotation().angle % 360) + 360) % 360;
+          // The bottom left corner as displayed, in the coordinates of a rotated page.
+          page.drawPage(text, {
+            x: x + (angle === 90 || angle === 180 ? width : 0),
+            y: y + (angle === 180 || angle === 270 ? height : 0),
+            width: layer.width,
+            height: layer.height,
+            rotate: degrees(angle),
+          });
         }
         const finalBytes = await out.save();
         const base = stripPdfExtension(file.name);

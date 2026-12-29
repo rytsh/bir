@@ -51,3 +51,6 @@ export const CURL_TARGETS: CurlTarget[] = [
   { id: "har", label: "HAR", group: "Other", fn: "toHarString", extension: "har" },
   { id: "json", label: "JSON", group: "Other", fn: "toJsonString", extension: "json" },
 ];
+
+/** Session storage key for a command passed from the HTTP client. A URL would keep its credentials in the history. */
+export const CURL_HANDOFF_KEY = "curl-converter-command";

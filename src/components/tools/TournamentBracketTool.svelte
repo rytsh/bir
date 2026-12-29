@@ -1,18 +1,8 @@
 <script lang="ts">
+  import { advanceWinners, createBracket, createMatch, type Match } from "../../lib/bracket.ts";
   import { random } from "../../lib/random";
 
   type Format = "single" | "double" | "round-robin";
-
-  interface Match {
-    id: string;
-    round: number;
-    matchInRound: number;
-    p1: string | null;
-    p2: string | null;
-    score1: number | null;
-    score2: number | null;
-    winner: string | null;
-  }
 
   let participantsText = $state("Alice\nBob\nCharlie\nDana\nErin\nFrank\nGrace\nHenry");
   let format = $state<Format>("single");
@@ -26,12 +16,6 @@
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
-  }
-
-  function nextPow2(n: number): number {
-    let p = 1;
-    while (p < n) p *= 2;
-    return p;
   }
 
   function generate() {
@@ -51,63 +35,14 @@
     }
 
     if (format === "single" || format === "double") {
-      generateSingle(players);
+      matches = createBracket(players);
+      rrSchedule = [];
       // Double-elim losers bracket is intentionally minimal (skipped here):
       // we still show the winners bracket; double-elim full implementation
       // requires extensive UI which is out of scope for now.
     } else {
       generateRoundRobin(players);
     }
-  }
-
-  function generateSingle(players: string[]) {
-    const size = nextPow2(players.length);
-    const slotted: (string | null)[] = [...players];
-    while (slotted.length < size) slotted.push(null); // BYEs
-
-    const newMatches: Match[] = [];
-    const round1: Match[] = [];
-    for (let i = 0; i < size; i += 2) {
-      const m: Match = {
-        id: `r1-m${i / 2}`,
-        round: 1,
-        matchInRound: i / 2,
-        p1: slotted[i],
-        p2: slotted[i + 1],
-        score1: null,
-        score2: null,
-        winner: null,
-      };
-      // Auto-advance BYEs
-      if (m.p1 && !m.p2) m.winner = m.p1;
-      else if (!m.p1 && m.p2) m.winner = m.p2;
-      round1.push(m);
-    }
-    newMatches.push(...round1);
-
-    let prev = round1;
-    let r = 2;
-    while (prev.length > 1) {
-      const next: Match[] = [];
-      for (let i = 0; i < prev.length; i += 2) {
-        const m: Match = {
-          id: `r${r}-m${i / 2}`,
-          round: r,
-          matchInRound: i / 2,
-          p1: prev[i].winner,
-          p2: prev[i + 1].winner,
-          score1: null,
-          score2: null,
-          winner: null,
-        };
-        next.push(m);
-      }
-      newMatches.push(...next);
-      prev = next;
-      r++;
-    }
-    matches = newMatches;
-    rrSchedule = [];
   }
 
   function generateRoundRobin(players: string[]) {
@@ -122,16 +57,7 @@
         const p1 = arr[i];
         const p2 = arr[n - 1 - i];
         if (p1 !== "BYE" && p2 !== "BYE") {
-          round.push({
-            id: `rr-r${r}-m${i}`,
-            round: r + 1,
-            matchInRound: i,
-            p1,
-            p2,
-            score1: null,
-            score2: null,
-            winner: null,
-          });
+          round.push(createMatch(`rr-r${r}-m${i}`, r + 1, i, p1, p2));
         }
       }
       rounds.push(round);
@@ -157,9 +83,7 @@
       rrSchedule = [...rrSchedule]; // trigger update
       recomputeStandings();
     } else {
-      // Cascade: clear downstream and re-fill p1/p2 of next round
-      cascadeWinners();
-      matches = [...matches];
+      advanceWinners(matches);
     }
   }
 
@@ -170,36 +94,7 @@
       rrSchedule = [...rrSchedule];
       recomputeStandings();
     } else {
-      cascadeWinners();
-      matches = [...matches];
-    }
-  }
-
-  function cascadeWinners() {
-    // For single-elim: parent of round r match i is round r+1 match floor(i/2),
-    // populating p1 if i even else p2.
-    const byRound = new Map<number, Match[]>();
-    for (const m of matches) {
-      const list = byRound.get(m.round) ?? [];
-      list.push(m);
-      byRound.set(m.round, list);
-    }
-    const rounds = [...byRound.keys()].sort((a, b) => a - b);
-    for (const r of rounds) {
-      const cur = byRound.get(r)!.sort((a, b) => a.matchInRound - b.matchInRound);
-      const next = byRound.get(r + 1);
-      if (!next) continue;
-      next.sort((a, b) => a.matchInRound - b.matchInRound);
-      for (let i = 0; i < cur.length; i++) {
-        const parent = cur[i];
-        const childIdx = Math.floor(i / 2);
-        const child = next[childIdx];
-        if (!child) continue;
-        if (i % 2 === 0) child.p1 = parent.winner;
-        else child.p2 = parent.winner;
-        // Reset child winner if its inputs changed
-        if (child.score1 === null && child.score2 === null) child.winner = null;
-      }
+      advanceWinners(matches);
     }
   }
 
@@ -404,7 +299,7 @@
                 class="absolute border border-(--color-border) bg-(--color-bg-alt) shadow-sm flex flex-col overflow-hidden"
                 style="left: {pm.x}px; top: {pm.y}px; width: {MATCH_W}px; height: {MATCH_H}px;"
               >
-                <div class="flex flex-1 min-h-0 border-b border-(--color-border) {m.winner === m.p1 ? 'bg-green-500/15' : ''}">
+                <div class="flex flex-1 min-h-0 border-b border-(--color-border) {m.winner && m.winner === m.p1 ? 'bg-green-500/15' : ''}">
                   <button
                     onclick={() => m.p1 && pickWinner(m, 1)}
                     disabled={!m.p1 || !m.p2}
@@ -414,10 +309,11 @@
                     type="number"
                     value={m.score1 ?? ""}
                     oninput={(e) => setScore(m, (e.target as HTMLInputElement).value, m.score2?.toString() ?? "")}
+                    disabled={!m.p1 || !m.p2}
                     class="w-10 px-1 text-xs text-center bg-(--color-bg) border-l border-(--color-border) self-stretch"
                   />
                 </div>
-                <div class="flex flex-1 min-h-0 {m.winner === m.p2 ? 'bg-green-500/15' : ''}">
+                <div class="flex flex-1 min-h-0 {m.winner && m.winner === m.p2 ? 'bg-green-500/15' : ''}">
                   <button
                     onclick={() => m.p2 && pickWinner(m, 2)}
                     disabled={!m.p1 || !m.p2}
@@ -427,6 +323,7 @@
                     type="number"
                     value={m.score2 ?? ""}
                     oninput={(e) => setScore(m, m.score1?.toString() ?? "", (e.target as HTMLInputElement).value)}
+                    disabled={!m.p1 || !m.p2}
                     class="w-10 px-1 text-xs text-center bg-(--color-bg) border-l border-(--color-border) self-stretch"
                   />
                 </div>

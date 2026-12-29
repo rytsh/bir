@@ -2,12 +2,14 @@
   import { Check, ClipboardPaste, Copy, Download, Eraser } from "@lucide/svelte";
   import ToolWorkbench from "../ui/ToolWorkbench.svelte";
   import { downloadBlob, errorMessage } from "../../lib/workbench.ts";
-  import { CURL_TARGETS, DEFAULT_CURL, type CurlTarget } from "../../lib/curl-targets.ts";
+  import { CURL_HANDOFF_KEY, CURL_TARGETS, DEFAULT_CURL, type CurlTarget } from "../../lib/curl-targets.ts";
 
   type Converter = (command: string) => [string, [string, string][]];
 
   const params = typeof location === "undefined" ? null : new URLSearchParams(location.search);
-  let command = $state<string>(params?.get("curl") ?? DEFAULT_CURL);
+  const handoff = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(CURL_HANDOFF_KEY);
+  if (handoff !== null) sessionStorage.removeItem(CURL_HANDOFF_KEY);
+  let command = $state<string>(handoff ?? params?.get("curl") ?? DEFAULT_CURL);
   let targetId = $state<string>(params?.get("to") ?? "python");
   let output = $state<string>("");
   let warnings = $state<string[]>([]);

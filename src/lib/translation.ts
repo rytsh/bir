@@ -54,6 +54,9 @@ export const TRANSLATION_MODELS: TranslationModel[] = [
   },
 ];
 
+/** Models without a list use M2M-100, which does not know Telugu. */
+export const supportsLanguage = (model: TranslationModel, code: string): boolean => (model.languages ? model.languages.includes(code) : code !== "te");
+
 export function restoreTranslationModel(value: unknown): TranslationModelId {
   return TRANSLATION_MODELS.find((model) => model.value === value)?.value ?? "auto";
 }
@@ -61,8 +64,8 @@ export function restoreTranslationModel(value: unknown): TranslationModelId {
 export function resolveTranslationRuntime(model: TranslationModelId, source: string, target: string): TranslationRuntime {
   const option = TRANSLATION_MODELS.find((entry) => entry.value === model);
   if (!option) throw new Error("Select a supported translation model.");
-  if (option.languages && (!option.languages.includes(source) || !option.languages.includes(target))) {
-    throw new Error("This model does not support the selected languages. Choose Automatic or M2M-100.");
+  if (!supportsLanguage(option, source) || !supportsLanguage(option, target)) {
+    throw new Error("This model does not support the selected languages. Choose another model.");
   }
   if (model === "opus" && (source !== "tr" || target !== "en")) {
     throw new Error("This OPUS model only translates Turkish to English. Choose Automatic for other directions.");

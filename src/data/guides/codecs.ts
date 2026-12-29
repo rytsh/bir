@@ -112,7 +112,7 @@ export const codecsGuides: Record<string, ToolGuide> = {
       {
         question: "Which HTML entities can it decode?",
         answer:
-          "It decodes &amp;, &lt;, &gt;, &quot;, &apos;, &nbsp;, and numeric entities such as &#233; and &#xE9;. Other named entities, for example &copy; or &eacute;, are left as they are.",
+          "It decodes &amp;, &lt;, &gt;, &quot;, &apos;, &nbsp;, other named entities such as &copy; and &eacute;, and numeric entities such as &#233; and &#xE9;. Each entity is decoded once, so &amp;lt; becomes &lt;.",
       },
       { question: "Is my text uploaded?", answer: privacyAnswer },
     ],
@@ -187,7 +187,7 @@ export const codecsGuides: Record<string, ToolGuide> = {
       "Choose Hide and pick a cover image. A photo without transparent areas works best.",
       "Enter a Text message or choose a File, and check that it fits the capacity shown.",
       "Set Bits / channel (1 to 4) and Channels, and turn on Encrypt with password if you want encryption.",
-      "Click Hide & download, then click Download PNG to save the result.",
+      "Click Hide & download, and the PNG is downloaded. Download PNG saves it again.",
       "To read it, choose Reveal, pick the PNG, use the same bits, channels, and password, and click Reveal.",
     ],
     faq: [

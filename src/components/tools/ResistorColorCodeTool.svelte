@@ -86,15 +86,15 @@
     const digits = bandCount === 4 ? 2 : 3;
     if (ohms <= 0) return null;
 
-    const p = Math.floor(Math.log10(ohms));
-    const divisor = Math.pow(10, p - (digits - 1));
-    let S = Math.round(ohms / divisor);
-    let M = p - (digits - 1);
+    // Silver (×0.01) is the smallest multiplier, so lower values start with a black band.
+    let M = Math.max(-2, Math.floor(Math.log10(ohms)) - (digits - 1));
+    let S = Math.round(ohms / Math.pow(10, M));
+    if (S === 0) return null;
 
     const cap = Math.pow(10, digits);
     if (S >= cap) { S = S / 10; M = M + 1; }
 
-    if (M < -2 || M > 9) return null;
+    if (M > 9) return null;
 
     const multColor = COLORS.find((c) => c.multiplier === Math.pow(10, M));
     if (!multColor) return null;
@@ -163,15 +163,17 @@
 
   const toggleBandCount = (next: 4 | 5) => {
     if (next === bandCount) return;
-    if (next === 5) {
-      bands = [bands[0], bands[1], "black", bands[2], bands[3]];
-    } else {
-      bands = [bands[0], bands[1], bands[3], bands[4]];
-    }
+    const tolerance = bands[bands.length - 1];
+    const ohms = parseResistance(inputText) ?? decodeResult.value ?? 0;
     bandCount = next;
-    if (!decodeResult.error) {
-      inputText = formatForInput(decodeResult.value);
+    const encoded = encodeToBands(ohms, tolerance);
+    if (encoded) {
+      bands = encoded;
+      return;
     }
+    const filler = ohms > 0 ? "white" : "black";
+    bands = [...Array<string>(next - 1).fill(filler), tolerance];
+    if (!decodeResult.error) inputText = formatForInput(decodeResult.value!);
   };
 
   const handleCopy = (text: string) => {

@@ -16,6 +16,7 @@
   let isRecording = $state(false);
   let recordedUrl = $state("");
   let recordedChunks: Blob[] = [];
+  let autoStopTimer: ReturnType<typeof setTimeout> | undefined;
 
   // Canvas refs
   let waveformCanvas = $state<HTMLCanvasElement | null>(null);
@@ -73,6 +74,7 @@
   }
 
   function stopListening() {
+    stopRecording();
     if (animFrameId) {
       cancelAnimationFrame(animFrameId);
       animFrameId = 0;
@@ -190,12 +192,11 @@
     isRecording = true;
 
     // Auto-stop after 10 seconds
-    setTimeout(() => {
-      if (isRecording) stopRecording();
-    }, 10000);
+    autoStopTimer = setTimeout(stopRecording, 10000);
   }
 
   function stopRecording() {
+    clearTimeout(autoStopTimer);
     if (mediaRecorder && mediaRecorder.state === "recording") {
       mediaRecorder.stop();
     }

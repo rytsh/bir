@@ -175,8 +175,8 @@
   };
 
   const formatDayOfYear = (date: Date): string => {
-    const start = new Date(date.getUTCFullYear(), 0, 1);
-    const diff = date.getTime() - start.getTime();
+    const start = Date.UTC(date.getUTCFullYear(), 0, 1);
+    const diff = date.getTime() - start;
     const dayOfYear = Math.floor(diff / 86400000) + 1;
     return `Day ${dayOfYear} of ${date.getUTCFullYear()}`;
   };
@@ -345,7 +345,7 @@
 
   const handleUseDateNow = () => {
     const now = new Date();
-    dateInput = now.toISOString().slice(0, 19);
+    dateInput = `${now.toISOString().slice(0, 19)}Z`;
     handleDateInput();
   };
 </script>

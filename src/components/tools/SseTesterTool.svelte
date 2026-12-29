@@ -15,7 +15,7 @@
   let readyState = $state<number>(2); // CLOSED
   let events = $state<SseEvent[]>([]);
   let filter = $state("");
-  let autoScroll = $state(true);
+  let newestFirst = $state(true);
   let evtSource: EventSource | null = null;
   let counter = 0;
 
@@ -106,6 +106,8 @@
       : events
   );
 
+  let shownEvents = $derived(newestFirst ? filteredEvents : [...filteredEvents].reverse());
+
   $effect(() => {
     return () => disconnect();
   });
@@ -180,7 +182,7 @@
       class="flex-1 px-3 py-1.5 bg-(--color-bg) border border-(--color-border) text-sm"
     />
     <label class="flex items-center gap-2 text-xs cursor-pointer">
-      <input type="checkbox" bind:checked={autoScroll} class="accent-(--color-accent)" />
+      <input type="checkbox" bind:checked={newestFirst} class="accent-(--color-accent)" />
       Newest on top
     </label>
     <button onclick={clearEvents} class="px-3 py-1.5 text-xs border border-(--color-border) hover:bg-(--color-bg)">Clear</button>
@@ -192,7 +194,7 @@
         {events.length === 0 ? "No events yet. Connect to a stream to begin." : "No events match the filter."}
       </div>
     {/if}
-    {#each filteredEvents as e (e.id)}
+    {#each shownEvents as e (e.id)}
       <details class="border border-(--color-border) bg-(--color-bg-alt)">
         <summary class="px-2 py-1 cursor-pointer hover:bg-(--color-bg) flex items-center gap-2">
           <span class="text-(--color-text-light)">{new Date(e.timestamp).toLocaleTimeString()}</span>

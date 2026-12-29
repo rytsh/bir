@@ -14,6 +14,7 @@
   import { json } from "@codemirror/lang-json";
   import { yaml as yamlLang } from "@codemirror/lang-yaml";
   import { parseJsonLines, stringifyJsonLines } from "../../lib/json-patch.ts";
+  import { cellValue, toTableRows } from "../../lib/table-rows.ts";
   import {
     createDarkModeObserver,
     getInitialDarkMode,
@@ -123,7 +124,7 @@
        case "toon":
          return TOON.decode(text);
        case "xml": {
-         const parser = new XMLParser();
+         const parser = new XMLParser({ ignoreAttributes: false, ignoreDeclaration: true });
          return parser.parse(text);
        }
        case "ini":
@@ -171,7 +172,12 @@
        case "toon":
          return TOON.encode(processedData);
        case "xml": {
-         const builder = new XMLBuilder();
+         const builder = new XMLBuilder({
+           ignoreAttributes: false,
+           suppressBooleanAttributes: false,
+           format: true,
+           indentBy: typeof indent === "string" ? indent : " ".repeat(indent),
+         });
          return builder.build(processedData);
        }
        case "ini":
@@ -188,7 +194,8 @@
             `Cannot convert ${typeof processedData} to CSV. CSV requires an array of objects or a single object.`,
           );
         }
-        return Papa.unparse(csvData as Record<string, unknown>[]);
+        const table = toTableRows(csvData);
+        return table ? Papa.unparse(table.rows, { columns: table.columns }) : Papa.unparse(csvData);
       }
       case "properties": {
         // properties-parser doesn't have stringify, so we implement it manually
@@ -197,7 +204,7 @@
           .map(([key, value]) => {
             // Escape special characters in key and value
             const escapedKey = String(key).replace(/([=:#!\\])/g, "\\$1");
-            const escapedValue = String(value ?? "").replace(/\n/g, "\\n");
+            const escapedValue = String(cellValue(value) ?? "").replace(/\n/g, "\\n");
             return `${escapedKey}=${escapedValue}`;
           })
           .join("\n");

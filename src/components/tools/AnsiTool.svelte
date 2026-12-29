@@ -11,6 +11,7 @@
     getAnsiFgColorHex as getFgColorHex,
     getAnsiStyleCodes,
     getAnsiStyleCss,
+    parseSgr,
     type AnsiEscapeFormat,
     type AnsiStyleState,
   } from "../../lib/ansi.js";
@@ -108,7 +109,7 @@
       .replace(/\\033/g, ESC)
       .replace(/\\e/g, ESC);
     
-    const ansiRegex = new RegExp(ESC + "\\[([0-9;]*)m", "g");
+    const ansiRegex = new RegExp(ESC + "\\[([0-9;:]*)m", "g");
     
     let currentStyle = {
       fg: "#cccccc",
@@ -137,10 +138,10 @@
         }
       }
       
-      const codes = match[1].split(";").map((c) => parseInt(c, 10) || 0);
-      
-      for (const code of codes) {
-        if (code === 0) {
+      for (const code of parseSgr(match[1])) {
+        if (typeof code !== "number") {
+          currentStyle[code.target] = code.hex;
+        } else if (code === 0) {
           currentStyle = {
             fg: "#cccccc",
             bg: "#000000",
@@ -186,6 +187,10 @@
           currentStyle.strikethrough = false;
         } else if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) {
           currentStyle.fg = getFgColorHex(code);
+        } else if (code === 39) {
+          currentStyle.fg = "#cccccc";
+        } else if (code === 49) {
+          currentStyle.bg = "#000000";
         } else if ((code >= 40 && code <= 47) || (code >= 100 && code <= 107)) {
           currentStyle.bg = getBgColorHex(code);
         }

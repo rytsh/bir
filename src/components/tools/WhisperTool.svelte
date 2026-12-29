@@ -43,6 +43,8 @@
 
   // Result
   let resultText = $state("");
+  let detectedLanguage = $state("");
+  const englishOnly = $derived(selectedModel.endsWith(".en"));
   let resultChunks = $state<{ text: string; timestamp: [number, number] }[]>([]);
 
   async function loadModel() {
@@ -119,8 +121,24 @@
     return out;
   }
 
+  // Whisper writes the language as its first token. The library itself always assumes English.
+  async function detectLanguage(p: AutomaticSpeechRecognitionPipeline, audio: Float32Array): Promise<string> {
+    const { input_features } = await p.processor!(audio.slice(0, 30 * 16000));
+    const model = p.model as unknown as {
+      generation_config: { decoder_start_token_id: number };
+      generate: (options: Record<string, unknown>) => Promise<{ tolist: () => bigint[][] }>;
+    };
+    const output = await model.generate({
+      inputs: input_features,
+      decoder_input_ids: [model.generation_config.decoder_start_token_id],
+      max_new_tokens: 1,
+    });
+    return p.tokenizer.decode(output.tolist()[0].map(Number)).match(/<\|([a-z]{2,3})\|>$/)?.[1] ?? "en";
+  }
+
   async function transcribe(source: Blob | File) {
     errorMessage = "";
+    detectedLanguage = "";
     resultText = "";
     resultChunks = [];
     try {
@@ -128,15 +146,24 @@
       isRunning = true;
       statusMessage = "Decoding audio…";
       const audio = await decodeAudio(source);
-      statusMessage = "Transcribing…";
 
       const opts: Record<string, unknown> = {
         chunk_length_s: 30,
         stride_length_s: 5,
         return_timestamps: returnTimestamps,
       };
-      if (language !== "auto") opts.language = language;
-      if (task) opts.task = task;
+      // The English-only model rejects these options.
+      if (!englishOnly) {
+        opts.task = task;
+        opts.language = language;
+        if (language === "auto") {
+          statusMessage = "Detecting the language…";
+          const code = await detectLanguage(p, audio);
+          opts.language = code;
+          detectedLanguage = new Intl.DisplayNames(["en"], { type: "language" }).of(code) ?? code;
+        }
+      }
+      statusMessage = "Transcribing…";
 
       const out = (await p(audio, opts)) as { text: string; chunks?: { text: string; timestamp: [number, number] }[] };
       resultText = out.text;
@@ -231,14 +258,14 @@
         </div>
         <div>
           <label for="w-lang" class="block text-xs text-(--color-text-light) mb-1">Language</label>
-          <select id="w-lang" bind:value={language} disabled={isRunning}
+          <select id="w-lang" bind:value={language} disabled={isRunning || englishOnly}
             class="w-full px-2 py-1.5 bg-(--color-bg) border border-(--color-border) text-sm capitalize">
             {#each LANGUAGES as l}<option value={l}>{l}</option>{/each}
           </select>
         </div>
         <div>
           <label for="w-task" class="block text-xs text-(--color-text-light) mb-1">Task</label>
-          <select id="w-task" bind:value={task} disabled={isRunning}
+          <select id="w-task" bind:value={task} disabled={isRunning || englishOnly}
             class="w-full px-2 py-1.5 bg-(--color-bg) border border-(--color-border) text-sm">
             <option value="transcribe">Transcribe</option>
             <option value="translate">Translate to English</option>
@@ -337,6 +364,9 @@
           </div>
         </div>
         <div class="p-4">
+          {#if detectedLanguage}
+            <p class="mb-2 text-xs text-(--color-text-light)">Detected language: {detectedLanguage}</p>
+          {/if}
           <p class="whitespace-pre-wrap">{resultText}</p>
           {#if resultChunks.length > 0}
             <details class="mt-4">

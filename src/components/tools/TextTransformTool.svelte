@@ -2,6 +2,7 @@
   import CodeMirror from "svelte-codemirror-editor";
   import { EditorView } from "@codemirror/view";
   import { createDarkModeObserver, getInitialDarkMode, createTheme, editorHeightExtension } from "../../lib/codemirror.js";
+  import { convertCase, titleCase } from "../../lib/text-case.ts";
 
   let text = $state("");
   let originalText = $state("");
@@ -138,50 +139,27 @@
   };
 
   const toSnakeCase = () => {
-    applyTransform((t) =>
-      t.replace(/([a-z])([A-Z])/g, "$1_$2")
-        .replace(/[\s\-]+/g, "_")
-        .toLowerCase(),
-    );
+    applyTransform((t) => convertCase(t, "snake"));
   };
 
   const toTitleCase = () => {
-    applyTransform((t) =>
-      t.replace(/\w\S*/g, (txt) =>
-        txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase(),
-      ),
-    );
+    applyTransform(titleCase);
   };
 
   const toCamelCase = () => {
-    applyTransform((t) =>
-      t.replace(/(?:^\w|[A-Z]|\b\w)/g, (letter, index) =>
-        index === 0 ? letter.toLowerCase() : letter.toUpperCase(),
-      ).replace(/[\s\-_]+/g, ""),
-    );
+    applyTransform((t) => convertCase(t, "camel"));
   };
 
   const toKebabCase = () => {
-    applyTransform((t) =>
-      t.replace(/([a-z])([A-Z])/g, "$1-$2")
-        .replace(/[\s_]+/g, "-")
-        .toLowerCase(),
-    );
+    applyTransform((t) => convertCase(t, "kebab"));
   };
 
   const toPascalCase = () => {
-    applyTransform((t) =>
-      t.replace(/(?:^\w|[A-Z]|\b\w)/g, (letter) => letter.toUpperCase())
-        .replace(/[\s\-_]+/g, ""),
-    );
+    applyTransform((t) => convertCase(t, "pascal"));
   };
 
   const toConstantCase = () => {
-    applyTransform((t) =>
-      t.replace(/([a-z])([A-Z])/g, "$1_$2")
-        .replace(/[\s\-]+/g, "_")
-        .toUpperCase(),
-    );
+    applyTransform((t) => convertCase(t, "constant"));
   };
 
   // Format operations

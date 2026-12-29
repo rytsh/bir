@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { appendInput, evaluateExpression } from "../../lib/calculator.ts";
+
   type Mode = "basic" | "scientific" | "programmer";
 
   let mode = $state<Mode>("basic");
@@ -9,64 +11,8 @@
   let angleMode = $state<"deg" | "rad">("deg");
   let progBase = $state<2 | 8 | 10 | 16>(10);
 
-  // Tokenize and evaluate a math expression with sci functions.
-  // Supports: + - * / % ^ ( ), unary -, sin/cos/tan/asin/acos/atan, sinh/cosh/tanh,
-  // log (base 10), ln, sqrt, cbrt, abs, exp, floor, ceil, round, fact (n!), pi, e
-  function evalExpr(input: string): number {
-    if (!input.trim()) return 0;
-
-    const angleScale = angleMode === "deg" ? Math.PI / 180 : 1;
-
-    // Replace constants and operators
-    let src = input
-      .replace(/\bpi\b/gi, `(${Math.PI})`)
-      .replace(/(?<![a-z])e(?![a-z0-9])/gi, `(${Math.E})`)
-      .replace(/\^/g, "**")
-      .replace(/×/g, "*")
-      .replace(/÷/g, "/")
-      .replace(/−/g, "-");
-
-    // Factorial: handle n! (integer prefix only)
-    src = src.replace(/(\d+(?:\.\d+)?)\s*!/g, (_m, n) => {
-      const v = Number(n);
-      if (!Number.isFinite(v) || v < 0 || Math.floor(v) !== v) return "NaN";
-      let f = 1;
-      for (let i = 2; i <= v; i++) f *= i;
-      return String(f);
-    });
-
-    const fns: Record<string, (x: number) => number> = {
-      sin: (x) => Math.sin(x * angleScale),
-      cos: (x) => Math.cos(x * angleScale),
-      tan: (x) => Math.tan(x * angleScale),
-      asin: (x) => Math.asin(x) / angleScale,
-      acos: (x) => Math.acos(x) / angleScale,
-      atan: (x) => Math.atan(x) / angleScale,
-      sinh: Math.sinh,
-      cosh: Math.cosh,
-      tanh: Math.tanh,
-      log: Math.log10,
-      ln: Math.log,
-      sqrt: Math.sqrt,
-      cbrt: Math.cbrt,
-      abs: Math.abs,
-      exp: Math.exp,
-      floor: Math.floor,
-      ceil: Math.ceil,
-      round: Math.round,
-    };
-
-    // eslint-disable-next-line no-new-func
-    const fn = new Function("__fns", `with(__fns){return (${src});}`);
-    return fn(fns);
-  }
-
   function append(s: string) {
-    if (display === "0" || display === "Error") {
-      display = /[0-9.\-(]/.test(s) ? s : "0" + s;
-    } else {
-      display += s;
-    }
+    display = appendInput(display, s);
   }
 
   function clearAll() {
@@ -84,7 +30,7 @@
 
   function compute() {
     try {
-      const result = evalExpr(display);
+      const result = evaluateExpression(display, angleMode);
       if (!Number.isFinite(result)) throw new Error("Math error");
       const rounded = Math.abs(result) < 1e-12 ? 0 : result;
       const out = formatNumber(rounded);
@@ -337,7 +283,7 @@
           <button onclick={() => append("0")} class="btn-cal col-span-3">0</button>
 
           {#each ["1", "2", "3"] as n}<button onclick={() => append(n)} class="btn-cal">{n}</button>{/each}
-          <button onclick={() => append("0")} class="btn-cal col-span-3">00</button>
+          <button onclick={() => append("00")} class="btn-cal col-span-3">00</button>
         </div>
       {/if}
     </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { encodeEntities } from "../../lib/html-entities.ts";
+
   let ogTitle = $state("My Awesome Page");
   let ogDescription = $state("This is a description of the page that will appear when shared on social media platforms.");
   let ogImage = $state("https://placehold.co/1200x630/1a1a1a/ffffff?text=OG+Image");
@@ -138,17 +140,17 @@
 
   function generateMetaTags(): string {
     const tags: string[] = [];
-    if (ogTitle) tags.push(`<meta property="og:title" content="${ogTitle}" />`);
-    if (ogDescription) tags.push(`<meta property="og:description" content="${ogDescription}" />`);
-    if (ogImage) tags.push(`<meta property="og:image" content="${ogImage}" />`);
-    if (ogSiteName) tags.push(`<meta property="og:site_name" content="${ogSiteName}" />`);
-    if (ogUrl) tags.push(`<meta property="og:url" content="${ogUrl}" />`);
+    if (ogTitle) tags.push(`<meta property="og:title" content="${encodeEntities(ogTitle)}" />`);
+    if (ogDescription) tags.push(`<meta property="og:description" content="${encodeEntities(ogDescription)}" />`);
+    if (ogImage) tags.push(`<meta property="og:image" content="${encodeEntities(ogImage)}" />`);
+    if (ogSiteName) tags.push(`<meta property="og:site_name" content="${encodeEntities(ogSiteName)}" />`);
+    if (ogUrl) tags.push(`<meta property="og:url" content="${encodeEntities(ogUrl)}" />`);
     tags.push(`<meta property="og:type" content="website" />`);
     tags.push("");
     tags.push(`<meta name="twitter:card" content="${twitterCard}" />`);
-    if (ogTitle) tags.push(`<meta name="twitter:title" content="${ogTitle}" />`);
-    if (ogDescription) tags.push(`<meta name="twitter:description" content="${ogDescription}" />`);
-    if (ogImage) tags.push(`<meta name="twitter:image" content="${ogImage}" />`);
+    if (ogTitle) tags.push(`<meta name="twitter:title" content="${encodeEntities(ogTitle)}" />`);
+    if (ogDescription) tags.push(`<meta name="twitter:description" content="${encodeEntities(ogDescription)}" />`);
+    if (ogImage) tags.push(`<meta name="twitter:image" content="${encodeEntities(ogImage)}" />`);
     return tags.join("\n");
   }
 

@@ -39,7 +39,7 @@ export const electronicsGuides: Record<string, ToolGuide> = {
     intro:
       "This calculator estimates how long a battery will run a device. You can use one constant current or build a profile of states, such as sleep, sensor read, and radio transmit, and it works out the average current. It also takes the usable capacity and self-discharge into account.",
     steps: [
-      "Click a battery preset or enter the capacity in Ah. For 2500 mAh, type 2500m or 2.5.",
+      "Click a battery preset or enter the capacity in Ah. For 2500 mAh, type 2500mAh or 2.5.",
       "Set the usable capacity and the self-discharge per month.",
       "Under Load, choose Constant and enter the average current, or choose Duty-cycle profile.",
       "In a profile, enter the current and the duration per cycle for each state. Currents are in amps, so type 5u for 5 µA or 120m for 120 mA.",

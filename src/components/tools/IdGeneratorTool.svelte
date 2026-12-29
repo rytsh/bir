@@ -132,7 +132,7 @@
     return found?.uuid || uuidv3.DNS;
   };
 
-  const generateId = (type: IdType): string => {
+  const generateId = (type: IdType, source = ""): string => {
     switch (type) {
       case "uuid-v1":
         return uuidv1();
@@ -147,9 +147,9 @@
       case "uuid-v7":
         return uuidv7();
       case "uuid-v1-to-v6":
-        return inputUuid.trim() ? v1ToV6(inputUuid.trim()) : "";
+        return v1ToV6(source);
       case "uuid-v6-to-v1":
-        return inputUuid.trim() ? v6ToV1(inputUuid.trim()) : "";
+        return v6ToV1(source);
       case "ulid":
         return ulid();
       case "nanoid":
@@ -182,11 +182,7 @@
           return;
         }
         for (const line of inputLines) {
-          inputUuid = line.trim();
-          const result = generateId(selectedType);
-          if (result) {
-            ids.push(result);
-          }
+          ids.push(generateId(selectedType, line.trim()));
         }
       } else {
         for (let i = 0; i < safeCount; i++) {

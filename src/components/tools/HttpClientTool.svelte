@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { get as idbGet, set as idbSet } from "idb-keyval";
   import { HTTP_CLIENT_REQUEST_KEY, type HttpRequest } from "../../lib/openapi.ts";
-  import { CURL_TARGETS } from "../../lib/curl-targets.ts";
+  import { CURL_HANDOFF_KEY, CURL_TARGETS } from "../../lib/curl-targets.ts";
 
   type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
   type BodyKind = "none" | "json" | "text" | "form-urlencoded" | "form-data" | "binary";
@@ -749,7 +749,7 @@
                   {CURL_TARGETS.find((item) => item.id === id)?.label}
                 </button>
               {/each}
-              <a href={`/converter/curl/?curl=${encodeURIComponent(buildCurl())}`} class="px-3 py-1.5 text-xs text-(--color-text-muted) hover:text-(--color-text) border-t border-(--color-border)">More languages…</a>
+              <a href="/converter/curl/" onclick={() => sessionStorage.setItem(CURL_HANDOFF_KEY, buildCurl())} class="px-3 py-1.5 text-xs text-(--color-text-muted) hover:text-(--color-text) border-t border-(--color-border)">More languages…</a>
             </div>
           {/if}
         </div>

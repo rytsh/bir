@@ -20,6 +20,7 @@
     createTheme,
     editorHeightExtension,
   } from "../../lib/codemirror.js";
+  import { minifyHtml } from "../../lib/html-minify.ts";
 
   type Format = "json" | "yaml" | "toml" | "markdown" | "css" | "html" | "xml" | "csv" | "sql";
   type KeywordCase = "upper" | "lower" | "preserve";
@@ -388,29 +389,12 @@
     });
   };
 
-  const minifyHTMLString = (text: string): string => {
-    // Browser-compatible HTML minifier
-    return text
-      // Remove HTML comments (but not conditional comments)
-      .replace(/<!--(?!\[if)[\s\S]*?-->/gi, "")
-      // Collapse whitespace between tags
-      .replace(/>\s+</g, "><")
-      // Remove whitespace around tags
-      .replace(/\s*(<[^>]+>)\s*/g, "$1")
-      // Collapse multiple spaces to single space
-      .replace(/\s{2,}/g, " ")
-      // Remove spaces around = in attributes
-      .replace(/\s*=\s*/g, "=")
-      // Trim
-      .trim();
-  };
-
   const formatHTML = (text: string): string => {
     const indent = getIndent();
 
     // Minified mode when indent is undefined (indentType === "0")
     if (indent === undefined) {
-      return minifyHTMLString(text);
+      return minifyHtml(text);
     }
 
     const indentStr = typeof indent === "string" ? indent : " ".repeat(indent ?? 2);
@@ -425,10 +409,22 @@
       throw new Error("Invalid HTML");
     }
 
+    // String.trim() would also remove non-breaking spaces.
+    const cleanText = (node: Node): string =>
+      (node.textContent ?? "")
+        .replace(/^[ \t\r\n\f]+|[ \t\r\n\f]+$/g, "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\u00a0/g, "&nbsp;");
+    const formatAttributes = (el: Element): string =>
+      Array.from(el.attributes)
+        .map((attr) => ` ${attr.name}="${attr.value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/\u00a0/g, "&nbsp;")}"`)
+        .join("");
+
     const formatNode = (node: Node, depth: number): string => {
       if (node.nodeType === Node.TEXT_NODE) {
-        const text = node.textContent?.trim() || "";
-        return text ? text : "";
+        return cleanText(node);
       }
 
       if (node.nodeType === Node.COMMENT_NODE) {
@@ -438,11 +434,12 @@
       if (node.nodeType === Node.ELEMENT_NODE) {
         const el = node as Element;
         const tagName = el.tagName.toLowerCase();
-        const attrs = Array.from(el.attributes)
-          .map((attr) => `${attr.name}="${attr.value}"`)
-          .join(" ");
+        // Spaces and line breaks matter inside these elements.
+        if (["pre", "textarea", "script", "style", "template"].includes(tagName)) {
+          return indentStr.repeat(depth) + el.outerHTML;
+        }
 
-        const openTag = attrs ? `<${tagName} ${attrs}>` : `<${tagName}>`;
+        const openTag = `<${tagName}${formatAttributes(el)}>`;
         const voidElements = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"];
 
         if (voidElements.includes(tagName)) {
@@ -453,8 +450,7 @@
         const hasOnlyText = children.length === 1 && children[0].nodeType === Node.TEXT_NODE;
 
         if (hasOnlyText) {
-          const text = children[0].textContent?.trim() || "";
-          return `${indentStr.repeat(depth)}${openTag}${text}</${tagName}>`;
+          return `${indentStr.repeat(depth)}${openTag}${cleanText(children[0])}</${tagName}>`;
         }
 
         if (children.length === 0) {
@@ -482,11 +478,7 @@
 
     if (hasDoctype || hasHtmlTag) {
       let result = "<!DOCTYPE html>\n<html";
-      const htmlEl = doc.documentElement;
-      const htmlAttrs = Array.from(htmlEl.attributes)
-        .map((attr) => `${attr.name}="${attr.value}"`)
-        .join(" ");
-      if (htmlAttrs) result += " " + htmlAttrs;
+      result += formatAttributes(doc.documentElement);
       result += ">\n";
 
       if (head.childNodes.length > 0 || head.attributes.length > 0) {
@@ -498,7 +490,7 @@
         result += `${indentStr}</head>\n`;
       }
 
-      result += `${indentStr}<body>\n`;
+      result += `${indentStr}<body${formatAttributes(body)}>\n`;
       Array.from(body.childNodes).forEach((child) => {
         const formatted = formatNode(child, 2);
         if (formatted.trim()) result += formatted + "\n";

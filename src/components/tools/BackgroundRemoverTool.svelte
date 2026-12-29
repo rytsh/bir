@@ -14,7 +14,6 @@
     { value: "auto", label: "Auto" },
     { value: "webgpu", label: "WebGPU (Fastest)" },
     { value: "wasm", label: "WASM (Standard)" },
-    { value: "cpu", label: "CPU (Slowest)" },
   ];
 
   // Available models
@@ -49,7 +48,7 @@
 
   async function initModel() {
     // Re-initialize if model changed or segmenter not exists
-    if (segmenter && currentModelId === selectedModel) {
+    if (segmenter && currentModelId === `${selectedModel}|${selectedDevice}`) {
       return segmenter;
     }
 
@@ -74,7 +73,7 @@
       });
 
       segmenter = instance as ImageSegmentationPipeline;
-      currentModelId = selectedModel;
+      currentModelId = `${selectedModel}|${selectedDevice}`;
       return segmenter;
     } catch (err: any) {
       errorMessage = `Failed to load model: ${err.message}`;

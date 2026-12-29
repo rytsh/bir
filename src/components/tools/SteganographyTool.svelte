@@ -55,7 +55,11 @@
     return payloadFile ? payloadFile.size : 0;
   });
 
-  const headerOverhead = $derived(usePassword ? 4 + 4 + 1 + 12 + 16 : 4 + 4 + 1); // magic+len+flags(+iv+tag)
+  const headerOverhead = $derived.by(() => {
+    const nameLength = payloadKind === "file" && payloadFile ? new TextEncoder().encode(payloadFile.name).length : 0;
+    const header = MAGIC.length + 1 + 2 + nameLength + 4; // magic + flags + name length + name + payload length
+    return usePassword ? header + 16 + 12 + 16 : header; // salt + iv + tag
+  });
 
   // File handling
   async function loadCoverFile(file: File) {
@@ -305,6 +309,7 @@
         dctx.putImageData(diffData, 0, 0);
         diffDataURL = diffCanvas.toDataURL("image/png");
       }
+      downloadResult();
     } catch (e) {
       error = (e as Error).message || "Hide failed";
     } finally {

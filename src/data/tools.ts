@@ -377,7 +377,7 @@ const rawCategories: Category[] = [
       {
         id: "luwi",
         name: "Luwi",
-        description: "Parse text files using custom Lua scripts powered by WebAssembly - define flexible parsing rules with tag-based filtering",
+        description: "Parse text files using custom Lua scripts powered by WebAssembly - define flexible parsing rules and count lines by tag",
         icon: "🌙",
         path: "/converter/luwi",
         keywords: "luwi, lua parser, file parser, wasm, lua script, text parser, custom parser, lua wasm, tag filter, line parser, csv export, rust wasm",
@@ -386,7 +386,7 @@ const rawCategories: Category[] = [
       {
         id: "unit-converter",
         name: "Unit Converter",
-        description: "Convert between 200+ units across length, weight, temperature, speed, area, volume, data storage, time, pressure, energy, power, frequency, and angle categories",
+        description: "Convert between about 120 units across length, weight, temperature, speed, area, volume, data storage, time, pressure, energy, power, frequency, and angle categories",
         icon: "📐",
         path: "/converter/unit",
         keywords: "unit converter, length converter, weight converter, temperature converter, speed converter, area converter, volume converter, data storage, time converter, pressure converter, energy converter, power converter, frequency converter, angle converter, metric, imperial, conversion",
@@ -966,7 +966,7 @@ const rawCategories: Category[] = [
         description: "Generate single-elimination and round-robin tournament brackets from a list of participants. Track scores, pick winners, view live standings with W/L/points for round-robin format.",
         icon: "🏆",
         path: "/party/tournament",
-        keywords: "tournament bracket, bracket generator, single elimination, double elimination, round robin, knockout, playoffs, tournament, sports bracket, league, match scheduler, fixture generator, esports bracket",
+        keywords: "tournament bracket, bracket generator, single elimination, round robin, knockout, playoffs, tournament, sports bracket, league, match scheduler, fixture generator, esports bracket",
       },
       {
         id: "hangman",
@@ -1085,7 +1085,7 @@ const rawCategories: Category[] = [
       {
         id: "whisper",
         name: "Whisper STT",
-        description: "Transcribe audio to text using OpenAI Whisper running locally in your browser. Supports file upload and microphone recording, transcription or translation, multiple languages, and word-level timestamps. All processing runs client-side.",
+        description: "Transcribe audio to text using OpenAI Whisper running locally in your browser. Supports file upload and microphone recording, transcription or translation, multiple languages, and timestamps for each segment. All processing runs client-side.",
         icon: "🎤",
         path: "/ai/whisper",
         keywords: "whisper, speech to text, stt, transcription, audio transcription, speech recognition, openai whisper, voice to text, transcribe audio, subtitle generator, automatic captions, multilingual, transformers.js, wasm",
@@ -1198,10 +1198,10 @@ const rawCategories: Category[] = [
       {
         id: "media-viewer",
         name: "Media Viewer",
-        description: "View images, play videos and audio with speed control, subtitles (SRT/VTT), keyboard shortcuts, picture-in-picture, and casting support",
+        description: "View images, play videos and audio with speed control, subtitles (SRT/VTT), keyboard shortcuts, and picture-in-picture",
         icon: "🎬",
         path: "/graphics/media-viewer",
-        keywords: "media player, video player, audio player, image viewer, subtitles, srt, vtt, speed control, picture in picture, pip, chromecast, airplay, fullscreen, zoom, pan, waveform, keyboard shortcuts",
+        keywords: "media player, video player, audio player, image viewer, subtitles, srt, vtt, speed control, picture in picture, pip, fullscreen, zoom, pan, waveform, keyboard shortcuts",
       },
       {
         id: "video-editor",

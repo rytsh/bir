@@ -127,7 +127,7 @@ export const generatorsGuides: Record<string, ToolGuide> = {
       {
         question: "Can I add the same field twice?",
         answer:
-          "You can add it to the list, but the output has only one column for it, because the column name comes from the field name.",
+          "Yes. The second column gets a number, for example email and email_2.",
       },
     ],
   },

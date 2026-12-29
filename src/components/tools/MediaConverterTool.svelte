@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AUDIO_ENCODERS, audioCodecs, chooseAudioCodec, chooseVideoCodec, videoCodecs } from "../../lib/media-codecs.ts";
   import { nanoid } from "nanoid";
   import SearchableDropdown from "../ui/SearchableDropdown.svelte";
 
@@ -147,7 +148,6 @@
       label: "Modern / Web",
       formats: [
         { value: "avif", label: "AVIF", description: "AV1 Image Format", details: "Best compression, newer browser support" },
-        { value: "heic", label: "HEIC", description: "High Efficiency Image", details: "Apple format, excellent compression" },
         { value: "jxl", label: "JXL", description: "JPEG XL", details: "Next-gen format, lossy/lossless" },
         { value: "qoi", label: "QOI", description: "Quite OK Image", details: "Fast lossless compression" },
       ],
@@ -851,7 +851,6 @@
       hdr: "Hdr",
       // Modern/Web
       avif: "Avif",
-      heic: "Heic",
       jxl: "Jxl",
       qoi: "Qoi",
       // Legacy
@@ -900,7 +899,7 @@
 
           // Handle transparency for JPEG (add background)
           if ((format === "jpg" || format === "jpeg") && image.hasAlpha) {
-            image.backgroundColor = magick.MagickColors.White;
+            image.backgroundColor = new magick.MagickColor(/^#[0-9a-f]{6}$/i.test(settings.backgroundColor) ? settings.backgroundColor : "#ffffff");
             image.alpha(magick.AlphaOption.Remove);
           }
 
@@ -985,8 +984,8 @@
         }
         
         // Video codec and quality
-        if (format === "webm") {
-          args.push("-c:v", vs.videoCodec === "vp9" || vs.videoCodec === "auto" ? "libvpx-vp9" : "libvpx");
+        if (chooseVideoCodec(format, vs.videoCodec) === "vp9") {
+          args.push("-c:v", "libvpx-vp9");
           args.push("-crf", String(vs.crf), "-b:v", "0");
         } else if (format === "mp4" || format === "mov") {
           args.push("-c:v", "libx264", "-preset", "medium", "-crf", String(vs.crf));
@@ -1011,11 +1010,7 @@
         if (vs.removeAudio) {
           args.push("-an");
         } else {
-          if (format === "webm") {
-            args.push("-c:a", vs.audioCodec === "opus" || vs.audioCodec === "auto" ? "libopus" : "libvorbis");
-          } else {
-            args.push("-c:a", "aac");
-          }
+          args.push("-c:a", AUDIO_ENCODERS[chooseAudioCodec(format, vs.audioCodec)]);
           args.push("-b:a", vs.audioBitrate);
         }
       }
@@ -1593,8 +1588,8 @@
                       class="w-full px-2 py-1.5 text-xs border border-(--color-border) bg-(--color-bg) text-(--color-text) focus:outline-none focus:border-(--color-accent)"
                     >
                       <option value="auto">Auto</option>
-                      <option value="h264">H.264</option>
-                      <option value="vp9">VP9</option>
+                      <option value="h264" disabled={!videoCodecs(outputFormat).includes("h264")}>H.264</option>
+                      <option value="vp9" disabled={!videoCodecs(outputFormat).includes("vp9")}>VP9</option>
                     </select>
                   </div>
                   <div>
@@ -1605,9 +1600,9 @@
                       class="w-full px-2 py-1.5 text-xs border border-(--color-border) bg-(--color-bg) text-(--color-text) focus:outline-none focus:border-(--color-accent) disabled:opacity-50"
                     >
                       <option value="auto">Auto</option>
-                      <option value="aac">AAC</option>
-                      <option value="opus">Opus</option>
-                      <option value="mp3">MP3</option>
+                      <option value="aac" disabled={!audioCodecs(outputFormat).includes("aac")}>AAC</option>
+                      <option value="opus" disabled={!audioCodecs(outputFormat).includes("opus")}>Opus</option>
+                      <option value="mp3" disabled={!audioCodecs(outputFormat).includes("mp3")}>MP3</option>
                     </select>
                   </div>
                 </div>

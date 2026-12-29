@@ -360,6 +360,16 @@
   };
 
   const stopPreview = () => {
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      // Canceled, so the recording is dropped.
+      mediaRecorder.onstop = null;
+      mediaRecorder.stop();
+    }
+    mediaRecorder = null;
+    if (durationInterval) {
+      clearInterval(durationInterval);
+      durationInterval = null;
+    }
     if (stream) {
       stream.getTracks().forEach(track => { track.stop(); });
       stream = null;
@@ -494,6 +504,7 @@
     recordedBlob = null;
     recordedChunks = [];
     duration = 0;
+    pendingStream = stream;
     recState = "previewing";
   };
 

@@ -22,7 +22,7 @@ export const textGuides: Record<string, ToolGuide> = {
       },
       {
         question: "Does the preview support 256 colors and RGB?",
-        answer: "No. The generator and the preview handle the 16 standard colors and text styles. Codes that start with 38;5 or 38;2 are not shown correctly.",
+        answer: "The preview does, including codes such as 38;5;196 and 48;2;255;128;0. The generator offers only the 16 standard colors.",
       },
     ],
   },

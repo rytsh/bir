@@ -160,7 +160,7 @@
 
   const handleUseNow = () => {
     const now = new Date();
-    dateInput = now.toISOString().slice(0, 19);
+    dateInput = `${now.toISOString().slice(0, 19)}Z`;
     handleDateInput();
   };
 

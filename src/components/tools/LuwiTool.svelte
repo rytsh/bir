@@ -437,27 +437,28 @@
             </div>
 
             <div>
-              <h3 class="font-medium text-(--color-text) mb-1">Tag Filtering</h3>
-              <p>Tag1 and Tag2 filter lines. Lines matching these tags are processed by your Lua function. Use both for AND logic.</p>
+              <h3 class="font-medium text-(--color-text) mb-1">Tags</h3>
+              <p>Tag 1 and Tag 2 count the lines that start with them. Your Lua function still receives every line.</p>
             </div>
 
             <div>
               <h3 class="font-medium text-(--color-text) mb-1">Lua Function</h3>
-              <p>Your Lua script should define a function (default: <code class="px-1 bg-(--color-bg) text-(--color-text-light)">parse_line</code>) that receives each matching line.</p>
+              <p>Your Lua script should define a function (default: <code class="px-1 bg-(--color-bg) text-(--color-text-light)">parse_line</code>) that receives each line and returns a table with named fields.</p>
             </div>
 
             <div>
               <h3 class="font-medium text-(--color-text) mb-1">Example Script</h3>
               <pre class="p-2 bg-(--color-bg) border border-(--color-border) text-xs font-mono overflow-x-auto">function parse_line(line)
-  local f1 = line:sub(1, 10)
-  local f2 = line:sub(11, 20)
-  return f1 .. "," .. f2
+  return &#123;
+    code = string.sub(line, 1, 3),
+    text = string.sub(line, 5)
+  &#125;
 end</pre>
             </div>
 
             <div>
               <h3 class="font-medium text-(--color-text) mb-1">Output</h3>
-              <p>Results show tag counts and parsed lines. Use "Download CSV" to export.</p>
+              <p>Results show tag counts and parsed lines. Each field name becomes a CSV column. Use "Download CSV" to export.</p>
             </div>
           </div>
         {/if}

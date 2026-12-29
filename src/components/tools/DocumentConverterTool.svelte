@@ -6,6 +6,7 @@
     label: string;
     ext: string;
     binary: boolean;
+    outputOnly?: boolean;
   };
 
   const formats: DocFormat[] = [
@@ -18,7 +19,7 @@
     { id: "rst", label: "reStructuredText", ext: "rst", binary: false },
     { id: "latex", label: "LaTeX", ext: "tex", binary: false },
     { id: "docbook", label: "DocBook XML", ext: "xml", binary: false },
-    { id: "plain", label: "Plain Text", ext: "txt", binary: false },
+    { id: "plain", label: "Plain Text", ext: "txt", binary: false, outputOnly: true },
     { id: "asciidoc", label: "AsciiDoc", ext: "adoc", binary: false },
     { id: "org", label: "Org Mode", ext: "org", binary: false },
     { id: "mediawiki", label: "MediaWiki", ext: "wiki", binary: false },
@@ -218,7 +219,7 @@
 
   // Accepted file extensions for file input
   const acceptExts = $derived(
-    formats.map((f) => `.${f.ext}`).join(",")
+    formats.filter((f) => !f.outputOnly).map((f) => `.${f.ext}`).join(",")
   );
 </script>
 
@@ -240,7 +241,7 @@
           onchange={() => clear()}
           class="px-2 py-1 text-sm bg-(--color-bg) border border-(--color-border) text-(--color-text) focus:border-(--color-text-light) outline-none hover:cursor-pointer"
         >
-          {#each formats as fmt}
+          {#each formats.filter((f) => !f.outputOnly) as fmt}
             <option value={fmt.id}>{fmt.label}</option>
           {/each}
         </select>
@@ -248,8 +249,9 @@
 
       <button
         onclick={swapFormats}
-        class="px-2 py-1 text-sm border border-(--color-border) text-(--color-text) hover:bg-(--color-border) transition-colors cursor-pointer"
-        title="Swap formats"
+        disabled={targetFormatObj.outputOnly}
+        class="px-2 py-1 text-sm border border-(--color-border) text-(--color-text) hover:bg-(--color-border) transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        title={targetFormatObj.outputOnly ? "Plain text cannot be a source format" : "Swap formats"}
       >
         &#8644;
       </button>

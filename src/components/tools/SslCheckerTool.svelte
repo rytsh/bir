@@ -57,6 +57,7 @@
     protocol: string;
     cipherSuite: string;
     valid: boolean;
+    verifyError?: string;
     daysUntilExpiry: number;
     expired: boolean;
     error?: string;
@@ -414,6 +415,9 @@
             {expiryStatus.label}
           </span>
         </div>
+        {#if result.verifyError}
+          <p class="mb-3 text-sm text-(--color-error-text)">Not trusted: {result.verifyError}</p>
+        {/if}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
           <div>
             <span class="text-(--color-text-muted) block text-xs">Protocol</span>

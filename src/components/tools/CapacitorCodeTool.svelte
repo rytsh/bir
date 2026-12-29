@@ -87,7 +87,7 @@
             <p class="mt-1 text-xs text-(--color-error-text)">Rounded to {formatSI(decodeCapacitorCode(encoded)!.farads, "F")} (2 significant digits).</p>
           {/if}
         {:else if valueInput.trim()}
-          <p class="text-sm text-(--color-error-text)">Enter a value between 0.1 pF and 9.9 mF, e.g. 100n, 4.7u, 22p.</p>
+          <p class="text-sm text-(--color-error-text)">Enter a value between 0.1 pF and 990 µF, e.g. 100n, 4.7u, 22p.</p>
         {:else}
           <p class="text-sm text-(--color-text-muted)">Enter a capacitance.</p>
         {/if}

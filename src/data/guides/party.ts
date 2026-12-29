@@ -203,7 +203,7 @@ export const partyGuides: Record<string, ToolGuide> = {
     faq: [
       {
         question: "What if the number of players is not 4, 8, or 16?",
-        answer: "The empty places become byes, which go to the names at the end of the list. If a player still has no opponent in a later round, enter 1 and 0 as the scores to move that player on.",
+        answer: "The empty places become byes, spread over the first round. A player with a bye moves to the second round automatically.",
       },
       {
         question: "How many matches does a tournament have?",

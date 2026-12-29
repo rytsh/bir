@@ -141,7 +141,7 @@ export const testerGuides: Record<string, ToolGuide> = {
     steps: [
       "Open the page on a phone or tablet.",
       "Select Start watching to see your location, and allow access.",
-      "On iPhone, select Grant permission under Device Motion first, then under Device Orientation.",
+      "On iPhone, select Grant permission under Device Motion and under Device Orientation.",
       "Tilt and move the device and check that the numbers change.",
     ],
     faq: [

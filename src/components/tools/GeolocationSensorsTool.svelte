@@ -14,6 +14,7 @@
   let needsPermission = $state(false);
 
   // Device motion
+  let motionNeedsPermission = $state(false);
   let motionSupported = $state<boolean | null>(null);
   let accel = $state<{ x: number | null; y: number | null; z: number | null }>({ x: null, y: null, z: null });
   let accelG = $state<{ x: number | null; y: number | null; z: number | null }>({ x: null, y: null, z: null });
@@ -84,7 +85,10 @@
     if (typeof ev.requestPermission === "function") {
       try {
         const result = await ev.requestPermission();
-        if (result === "granted") attachMotion();
+        if (result === "granted") {
+          motionNeedsPermission = false;
+          attachMotion();
+        }
       } catch (e) {
         console.warn("motion permission failed", e);
       }
@@ -128,6 +132,7 @@
       const ev = (DeviceOrientationEvent as unknown) as { requestPermission?: () => Promise<string> };
       if (typeof ev.requestPermission === "function") {
         needsPermission = true;
+        motionNeedsPermission = "DeviceMotionEvent" in window;
       } else {
         const cleanup = attachOrientation();
         const motionCleanup = ("DeviceMotionEvent" in window) ? attachMotion() : null;
@@ -224,7 +229,7 @@
     <section class="border border-(--color-border) bg-(--color-bg-alt)">
       <div class="px-4 py-3 border-b border-(--color-border) flex items-center justify-between">
         <h2 class="font-medium">📈 Device Motion</h2>
-        {#if needsPermission}
+        {#if motionNeedsPermission}
           <button onclick={requestMotionPermission} class="px-3 py-1 text-sm bg-(--color-accent) text-(--color-btn-text) hover:bg-(--color-accent-hover)">Grant permission</button>
         {/if}
       </div>

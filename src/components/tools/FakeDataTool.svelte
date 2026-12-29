@@ -272,12 +272,20 @@
   function generate() {
     const fakerInstance = getFaker();
     
+    const used = new Set<string>();
+    const columns = selectedFields.map((field) => {
+      const base = field.name.toLowerCase().replace(/\s+/g, "_");
+      let key = base;
+      for (let n = 2; used.has(key); n++) key = `${base}_${n}`;
+      used.add(key);
+      return { key, type: field.type };
+    });
+
     const data: GeneratedRow[] = [];
     for (let i = 0; i < rowCount; i++) {
       const row: GeneratedRow = {};
-      for (const field of selectedFields) {
-        const key = field.name.toLowerCase().replace(/\s+/g, "_");
-        row[key] = generateValue(fakerInstance, field.type);
+      for (const { key, type } of columns) {
+        row[key] = generateValue(fakerInstance, type);
       }
       data.push(row);
     }

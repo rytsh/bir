@@ -4,10 +4,11 @@
         TRANSLATION_MODELS,
         resolveTranslationRuntime,
         restoreTranslationModel,
+        supportsLanguage,
         type TranslationModelId,
     } from "../../lib/translation.ts";
 
-    // M2M-100 supported languages (100 languages with simple ISO codes)
+    // The 100 languages of M2M-100, and Telugu for Hy-MT2
     const LANGUAGES = [
         { code: "en", name: "English", speechCode: "en-US" },
         { code: "tr", name: "Turkish", speechCode: "tr-TR" },
@@ -95,7 +96,8 @@
         { code: "sd", name: "Sindhi", speechCode: "sd-PK" },
         { code: "ps", name: "Pashto", speechCode: "ps-AF" },
         { code: "or", name: "Odia", speechCode: "or-IN" },
-        { code: "as", name: "Assamese", speechCode: "as-IN" },
+        { code: "ast", name: "Asturian", speechCode: "ast-ES" },
+        { code: "ba", name: "Bashkir", speechCode: "ba-RU" },
         { code: "ht", name: "Haitian Creole", speechCode: "ht-HT" },
         { code: "yi", name: "Yiddish", speechCode: "yi-DE" },
         { code: "uz", name: "Uzbek", speechCode: "uz-UZ" },
@@ -154,7 +156,7 @@
     let downloadApproved = $state(false);
     const approvedModels = new Set<string>();
     let activeModel = $derived(TRANSLATION_MODELS.find((model) => model.value === selectedModel)!);
-    let availableLanguages = $derived(LANGUAGES.filter((lang) => !activeModel.languages || activeModel.languages.includes(lang.code)));
+    let availableLanguages = $derived(LANGUAGES.filter((lang) => supportsLanguage(activeModel, lang.code)));
     let runtime = $derived(availableLanguages.some((lang) => lang.code === sourceLang) && availableLanguages.some((lang) => lang.code === targetLang)
         && (selectedModel !== "opus" || (sourceLang === "tr" && targetLang === "en"))
         ? resolveTranslationRuntime(selectedModel, sourceLang, targetLang)

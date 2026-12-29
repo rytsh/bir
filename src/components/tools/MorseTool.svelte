@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { morseSteps } from "../../lib/morse.ts";
   let mode = $state<"encode" | "decode">("encode");
   let input = $state("");
   let copied = $state(false);
@@ -169,10 +170,10 @@
   };
 
   const decodeFromMorse = (morse: string): string => {
-    return morse
-      .split(/\s+/)
+    return (morse.match(/[.-]+|[/|\n]/g) ?? [])
       .map((code) => {
         if (code === "/" || code === "|") return " ";
+        if (code === "\n") return "\n";
         return morseToChar[code] || "";
       })
       .join("");
@@ -187,6 +188,15 @@
 
   // Get text characters for display (input when encoding, output when decoding)
   const textChars = $derived(mode === "encode" ? input.toUpperCase() : output);
+
+  // Position in textChars for each letter, space, or line break of the Morse text
+  const tokenPositions = $derived.by(() => {
+    if (mode === "encode") {
+      return textChars.split("").flatMap((char, index) => (/[ \n]/.test(char) || charToMorse[char] ? [index] : []));
+    }
+    let position = 0;
+    return (input.match(/[.-]+|[/|\n]/g) ?? []).map((code) => (/[/|\n]/.test(code) || morseToChar[code] ? position++ : -1));
+  });
 
   // Get current snippet around playback position (10 chars before, current, 10 chars after)
   const currentSnippet = $derived.by(() => {
@@ -214,8 +224,6 @@
   const DOT_DURATION = 100;
   const DASH_DURATION = DOT_DURATION * 3;
   const SYMBOL_GAP = DOT_DURATION; // Gap between dots/dashes
-  const LETTER_GAP = DOT_DURATION * 3; // Gap between letters
-  const WORD_GAP = DOT_DURATION * 7; // Gap between words
 
   let playbackAbort: AbortController | null = null;
 
@@ -261,8 +269,8 @@
     if (!morseToPlay.trim()) return;
 
     isPlaying = true;
-    playbackAbort = new AbortController();
-    currentLetterIndex = 0;
+    const controller = new AbortController();
+    playbackAbort = controller;
 
     const shouldFlash = playMode === "flash" || playMode === "both";
     const shouldSound = playMode === "sound" || playMode === "both";
@@ -273,51 +281,25 @@
     }
 
     try {
-      const symbols = morseToPlay.split("");
+      for (const step of morseSteps(morseToPlay)) {
+        if (controller.signal.aborted) break;
 
-      for (let i = 0; i < symbols.length; i++) {
-        if (playbackAbort.signal.aborted) break;
-
-        const symbol = symbols[i];
-        currentPlaybackIndex = i;
-
-        if (symbol === ".") {
+        currentPlaybackIndex = step.index;
+        currentLetterIndex = tokenPositions[step.token] ?? -1;
+        if (step.signal) {
           if (shouldFlash) isFlashing = true;
           if (shouldSound) startTone();
-          await sleep(DOT_DURATION);
+        }
+        await sleep(step.units * DOT_DURATION);
+        if (step.signal && !controller.signal.aborted) {
           if (shouldFlash) isFlashing = false;
           if (shouldSound) stopTone();
-          await sleep(SYMBOL_GAP);
-        } else if (symbol === "-") {
-          if (shouldFlash) isFlashing = true;
-          if (shouldSound) startTone();
-          await sleep(DASH_DURATION);
-          if (shouldFlash) isFlashing = false;
-          if (shouldSound) stopTone();
-          await sleep(SYMBOL_GAP);
-        } else if (symbol === " ") {
-          // Space between letters (already have symbol gap, add extra)
-          currentLetterIndex++;
-          await sleep(LETTER_GAP - SYMBOL_GAP);
-        } else if (symbol === "/" || symbol === "|") {
-          // Word separator (counts as space in text)
-          currentLetterIndex++;
-          await sleep(WORD_GAP - SYMBOL_GAP);
-        } else if (symbol === "\n") {
-          currentLetterIndex++;
-          await sleep(WORD_GAP);
         }
       }
     } catch {
       // Playback was aborted
     } finally {
-      isPlaying = false;
-      isFlashing = false;
-      isFullscreenFlash = false;
-      currentPlaybackIndex = -1;
-      currentLetterIndex = -1;
-      stopTone();
-      playbackAbort = null;
+      if (playbackAbort === controller) stopPlayback();
     }
   };
 

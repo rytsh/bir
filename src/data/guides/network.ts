@@ -399,7 +399,7 @@ export const networkGuides: Record<string, ToolGuide> = {
       {
         question: "Does Valid mean that browsers trust the certificate?",
         answer:
-          "Not always. Server Check looks at the dates and whether the name matches. It does not check that a trusted authority issued the certificate, so look at the issuer too. If Browser Check can reach the site, your browser accepted the certificate.",
+          "Usually. Server Check looks at the dates, the name, and whether the chain leads to a trusted authority, and shows the reason if one of them fails. Browsers have their own list of authorities, so results can differ in rare cases.",
       },
       {
         question: "Why does my certificate work in browsers but not in other programs?",
@@ -458,7 +458,7 @@ export const networkGuides: Record<string, ToolGuide> = {
       "On one device, choose Quick Connect and click Create Room.",
       "Send the code or link to the other person, who enters it under Join Room.",
       "When you are connected, use the Chat, Video, and Files tabs.",
-      "In Manual mode, send the link you get, then paste the raw answer data that comes back.",
+      "In Manual mode, send the link you get, then paste the answer link or data that comes back.",
     ],
     faq: [
       {

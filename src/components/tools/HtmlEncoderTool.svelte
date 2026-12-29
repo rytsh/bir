@@ -8,6 +8,7 @@
     createTheme,
     editorHeightExtension,
   } from "../../lib/codemirror.js";
+  import { decodeEntities, encodeEntities } from "../../lib/html-entities.ts";
 
   let mode = $state<"encode" | "decode">("encode");
   let encodeAllChars = $state(false);
@@ -18,56 +19,10 @@
   let inputValue = $state("");
   let outputValue = $state("");
 
-  const htmlEntities: Record<string, string> = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  };
-
-  const reverseHtmlEntities: Record<string, string> = {
-    "&amp;": "&",
-    "&lt;": "<",
-    "&gt;": ">",
-    "&quot;": '"',
-    "&#39;": "'",
-    "&#x27;": "'",
-    "&apos;": "'",
-    "&nbsp;": " ",
-  };
-
-  const encodeHtml = (str: string): string => {
-    if (encodeAllChars) {
-      return str
-        .split("")
-        .map((char) => {
-          if (htmlEntities[char]) {
-            return htmlEntities[char];
-          }
-          const code = char.charCodeAt(0);
-          if (code > 127) {
-            return `&#${code};`;
-          }
-          return char;
-        })
-        .join("");
-    }
-    return str.replace(/[&<>"']/g, (char) => htmlEntities[char] || char);
-  };
-
-  const decodeHtml = (str: string): string => {
-    let result = str;
-    for (const [entity, char] of Object.entries(reverseHtmlEntities)) {
-      result = result.split(entity).join(char);
-    }
-    result = result.replace(/&#(\d+);/g, (_, code) =>
-      String.fromCharCode(parseInt(code, 10))
-    );
-    result = result.replace(/&#x([0-9a-fA-F]+);/g, (_, code) =>
-      String.fromCharCode(parseInt(code, 16))
-    );
-    return result;
+  const lookupEntity = (entity: string): string => {
+    const textarea = document.createElement("textarea");
+    textarea.innerHTML = entity;
+    return textarea.value;
   };
 
   const convert = () => {
@@ -81,9 +36,9 @@
     try {
       let result: string;
       if (mode === "encode") {
-        result = encodeHtml(inputValue);
+        result = encodeEntities(inputValue, encodeAllChars);
       } else {
-        result = decodeHtml(inputValue);
+        result = decodeEntities(inputValue, lookupEntity);
       }
       outputValue = result;
     } catch (e) {

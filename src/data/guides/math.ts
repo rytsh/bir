@@ -46,7 +46,7 @@ export const mathGuides: Record<string, ToolGuide> = {
       "Select “Export PNG” to save the graph, or “Reset View” to go back.",
     ],
     faq: [
-      { question: "How do I plot a natural logarithm?", answer: "Use log(x), which is the natural logarithm here. Use log10(x) for base 10 and log2(x) for base 2. ln(x) is not recognized." },
+      { question: "How do I plot a natural logarithm?", answer: "Use ln(x) or log(x). Both are the natural logarithm here. Use log10(x) for base 10 and log2(x) for base 2." },
       { question: "Does it use degrees or radians?", answer: "Radians. To plot in degrees, convert inside the function: sin(x * pi / 180)." },
       { question: "Can it plot equations such as x^2 + y^2 = 1?", answer: "Not directly. Each line must be a function of x. Plot a circle as two functions: sqrt(1 - x^2) and -sqrt(1 - x^2)." },
       { question: "Are my functions uploaded?", answer: privacyAnswer },
@@ -66,7 +66,7 @@ export const mathGuides: Record<string, ToolGuide> = {
       { question: "Why can't my matrix be inverted?", answer: "Only square matrices with a determinant other than 0 have an inverse. If the determinant is 0, the rows are not independent." },
       { question: "When can I multiply two matrices?", answer: "The number of columns of A must equal the number of rows of B. A 2 × 3 matrix times a 3 × 4 matrix gives a 2 × 4 matrix. The order matters: A · B is usually not B · A." },
       { question: "How do I solve a system of linear equations?", answer: "Choose A·x = b, enter the coefficients in Matrix A and the right-hand sides in Vector b. A must be square. For other systems, put everything in one matrix and use RREF." },
-      { question: "Why does QR give an error?", answer: "QR does not work with exact fractions. Turn off “Exact (fractions)” and select Compute again." },
+      { question: "Why does QR show decimals?", answer: "QR and eigenvalues need square roots, which usually cannot be written as fractions. These two results are always decimals, also when “Exact (fractions)” is on." },
     ],
   },
 };

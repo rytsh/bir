@@ -98,6 +98,11 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Could not get canvas context");
 
+      if (outputFormat === "jpeg") {
+        // JPEG has no transparency and would turn it black.
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, newWidth, newHeight);
+      }
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, newWidth, newHeight);

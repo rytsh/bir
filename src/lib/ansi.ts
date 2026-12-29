@@ -250,3 +250,34 @@ export function getAnsiStyleCss(style: AnsiStyleState, fg: string, bg: string): 
 
   return styles.join(" ");
 }
+
+const CUBE = [0, 95, 135, 175, 215, 255];
+
+const rgbHex = (values: number[]): string => `#${values.map((value) => Math.min(255, Math.max(0, value)).toString(16).padStart(2, "0")).join("")}`;
+
+/** Color of the 256-color palette: 16 standard colors, a 6×6×6 cube, and 24 grays. */
+export function ansi256Hex(index: number): string {
+  if (index < 16) return allAnsiColors[Math.max(0, index)].hex;
+  if (index >= 232) return rgbHex(Array(3).fill(8 + (Math.min(index, 255) - 232) * 10));
+  const value = index - 16;
+  return rgbHex([CUBE[Math.floor(value / 36)], CUBE[Math.floor(value / 6) % 6], CUBE[value % 6]]);
+}
+
+/** Replaces `38;5;n` and `38;2;r;g;b` (also written with colons) by a color, and leaves other codes as numbers. */
+export function parseSgr(parameters: string): (number | { target: "fg" | "bg"; hex: string })[] {
+  const result: (number | { target: "fg" | "bg"; hex: string })[] = [];
+  // The colon form of RGB has an extra, usually empty, color space field.
+  const codes = parameters.replace(/([34]8):2:\d*:(\d+:\d+:\d+)/g, "$1:2:$2").split(/[;:]/).map((code) => Number.parseInt(code, 10) || 0);
+  for (let index = 0; index < codes.length; index++) {
+    const code = codes[index];
+    const target = code === 38 ? "fg" : "bg";
+    if ((code === 38 || code === 48) && codes[index + 1] === 5) {
+      result.push({ target, hex: ansi256Hex(codes[index + 2] ?? 0) });
+      index += 2;
+    } else if ((code === 38 || code === 48) && codes[index + 1] === 2) {
+      result.push({ target, hex: rgbHex([2, 3, 4].map((offset) => codes[index + offset] ?? 0)) });
+      index += 4;
+    } else result.push(code);
+  }
+  return result;
+}

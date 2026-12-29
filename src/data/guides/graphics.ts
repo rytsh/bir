@@ -66,7 +66,7 @@ export const graphicsGuides: Record<string, ToolGuide> = {
   "css-pattern-generator": {
     title: "CSS Pattern Generator – Stripes, Dots, Grids, Checkers",
     intro:
-      "CSS Pattern creates repeating backgrounds without image files to host. Choose stripes, checkerboard, grid, dots, zigzag, noise, isometric, or draw your own pixel art tile up to 16 by 16. You can change colors, size, thickness, and angle, use up to 3 layers, and turn on a scrolling animation. The CSS code is shown next to a live preview.",
+      "CSS Pattern creates repeating backgrounds without image files to host. Choose stripes, checkerboard, grid, dots, zigzag, noise, isometric, or draw your own pixel art tile up to 16 by 16. You can change colors, size, thickness, opacity, and angle, use up to 3 layers, and turn on a scrolling animation. The CSS code is shown next to a live preview.",
     steps: [
       "Choose a pattern type or start from a preset.",
       "Set the Primary, Secondary, and Background colors. Not every pattern uses all three.",
@@ -83,12 +83,12 @@ export const graphicsGuides: Record<string, ToolGuide> = {
       {
         question: "Why can I not see my second layer?",
         answer:
-          "In CSS, the first background is on top. If it fills its whole area with a solid background color, it hides the layers below it.",
+          "The newest layer is on top and hides the layers below it when its opacity is 100%. Select that layer and lower Opacity.",
       },
       {
         question: "Why does my animated background not move on my site?",
         answer:
-          "Put the @keyframes block at the top level of your stylesheet. If it is inside the .container rule in the copied code, move it out and keep only the animation line in the rule.",
+          "Copy the whole code, including the @keyframes block above the .container rule, and keep that block at the top level of your stylesheet. Also check that your element has the container class.",
       },
       { question: "Is my design uploaded?", answer: privacyAnswer },
     ],
@@ -203,7 +203,7 @@ export const graphicsGuides: Record<string, ToolGuide> = {
       {
         question: "Does removing metadata change image quality?",
         answer:
-          "A PNG is saved again as a PNG without loss. Other formats are saved as JPEG at 95% quality, so there is a small loss, and an animated file keeps only one frame.",
+          "A PNG is saved again without loss. JPEG and WebP keep their format at 95% quality, so there is a small loss. Other formats, such as GIF, become PNG, and an animated file keeps only one frame.",
       },
       {
         question: "Why does my photo have no EXIF data?",

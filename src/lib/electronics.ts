@@ -35,13 +35,13 @@ const PREFIX_MULTIPLIERS: Record<string, number> = {
 
 /**
  * Parses engineering notation such as "4.7k", "4k7", "100n", "2.2uF", "1M", "10mA", "1e-6".
- * A lone "M" means mega, "m" means milli. Unit suffixes (Ω, ohm, F, H, V, A, W, Hz, s, R) are ignored.
+ * A lone "M" means mega, "m" means milli. Unit suffixes (Ω, ohm, F, H, V, A, Ah, W, Hz, s, R) are ignored.
  */
 export const parseSI = (input: string): number | null => {
   let text = input.trim().replace(/\s+/g, "").replace(/,/g, ".");
   if (!text) return null;
 
-  text = text.replace(/(ohms?|Ω|Hz|hz|[FfHhVvAaWwSs])$/u, "");
+  text = text.replace(/(ohms?|Ω|Hz|hz|[Aa][Hh]|[FfHhVvAaWwSs])$/u, "");
 
   const european = text.match(/^(\d*)([RrKkMGgTtunpµμ])(\d+)$/u);
   if (european) {
@@ -199,7 +199,6 @@ export const decodeCapacitorCode = (code: string): CapacitorCode | null => {
     const exponent = parseInt(text[2], 10);
     if (exponent === 9) return { farads: digits * 0.1 * 1e-12, tolerance, voltage };
     if (exponent === 8) return { farads: digits * 0.01 * 1e-12, tolerance, voltage };
-    if (exponent > 6) return null;
     return { farads: digits * Math.pow(10, exponent) * 1e-12, tolerance, voltage };
   }
   if (/^\d{1,2}$/.test(text)) return { farads: parseInt(text, 10) * 1e-12, tolerance, voltage };
@@ -209,13 +208,12 @@ export const decodeCapacitorCode = (code: string): CapacitorCode | null => {
 /** Encodes a capacitance into the 3-digit EIA code. Values below 10 pF use R notation. */
 export const encodeCapacitorCode = (farads: number): string | null => {
   const picofarads = farads / 1e-12;
-  if (!(picofarads > 0) || picofarads >= 1e11) return null;
+  if (!(picofarads >= 0.05)) return null;
   if (picofarads < 10) return picofarads.toFixed(1).replace(".", "R").replace(/R0$/, "R0");
   const exponent = Math.floor(Math.log10(picofarads)) - 1;
   const digits = Math.round(picofarads / Math.pow(10, exponent));
-  if (digits >= 100) return `${String(digits / 10).padStart(2, "0")}${exponent + 1}`;
-  if (exponent > 6) return null;
-  return `${String(digits).padStart(2, "0")}${exponent}`;
+  const [significant, zeros] = digits >= 100 ? [digits / 10, exponent + 1] : [digits, exponent];
+  return zeros > 7 ? null : `${significant}${zeros}`;
 };
 
 export const CAPACITOR_TOLERANCE_CODES = CAPACITOR_TOLERANCE;

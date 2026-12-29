@@ -34,6 +34,7 @@
     type: "code" | "token" | "error";
     params: Record<string, string>;
     flow: Flow;
+    state: "match" | "mismatch" | "unknown";
   }
 
   const STORAGE_KEY = "oauth2-tool-state";
@@ -53,7 +54,7 @@
       { from: "Auth Server", to: "User", label: "2. Login & Consent", description: "Authorization server presents login page and consent screen to the user" },
       { from: "User", to: "Auth Server", label: "3. Grant Access", description: "User authenticates and grants the requested permissions" },
       { from: "Auth Server", to: "Client", label: "4. Authorization Code", description: "Auth server redirects back to redirect_uri with authorization code and state parameter" },
-      { from: "Client", to: "Auth Server", label: "5. Token Exchange", description: "Client exchanges authorization code for tokens by sending code, client_id, client_secret, and redirect_uri to token endpoint" },
+      { from: "Client", to: "Auth Server", label: "5. Token Exchange", description: "Client exchanges authorization code for tokens by sending code and redirect_uri to token endpoint, with client_id and client_secret in the Basic auth header" },
       { from: "Auth Server", to: "Client", label: "6. Access Token", description: "Auth server validates code and returns access_token, refresh_token, token_type, and expires_in" },
     ],
     "authorization-code-pkce": [
@@ -85,7 +86,7 @@
     ],
     password: [
       { from: "User", to: "Client", label: "1. Provide Credentials", description: "User provides their username and password directly to the client application" },
-      { from: "Client", to: "Auth Server", label: "2. Token Request", description: "Client sends username, password, client_id, client_secret, scope, and grant_type=password to the token endpoint" },
+      { from: "Client", to: "Auth Server", label: "2. Token Request", description: "Client sends username, password, scope, and grant_type=password to the token endpoint, with client_id and client_secret in the Basic auth header" },
       { from: "Auth Server", to: "Client", label: "3. Access Token", description: "Auth server validates credentials and returns access_token, refresh_token, token_type, and expires_in" },
     ],
   };
@@ -120,7 +121,7 @@
 
   // Device code polling
   let isPolling = $state(false);
-  let pollingTimerId = $state<ReturnType<typeof setInterval> | null>(null);
+  let pollingRun = 0;
   let deviceCodeValue = $state("");
   let pollingIntervalSec = $state(5);
 
@@ -158,11 +159,7 @@
     activeFlow = flow;
     copiedKey = "";
     liveResult = null;
-    if (pollingTimerId) {
-      clearInterval(pollingTimerId);
-      pollingTimerId = null;
-      isPolling = false;
-    }
+    stopPolling();
   }
 
   async function copyToClipboard(text: string, key: string) {
@@ -244,7 +241,6 @@
       params.set("code", code || "SplxlOBeZQQYbYS6WxSbIA");
       params.set("redirect_uri", redirectUri);
       params.set("client_id", clientId);
-      params.set("client_secret", clientSecret);
       return params.toString();
     }
     if (flow === "authorization-code-pkce") {
@@ -275,7 +271,6 @@
       params.set("username", username || "user@example.com");
       params.set("password", password || "********");
       params.set("client_id", clientId);
-      if (clientSecret) params.set("client_secret", clientSecret);
       if (scope) params.set("scope", scope);
       return params.toString();
     }
@@ -483,12 +478,14 @@
   // Device Code: start polling
   function startPolling() {
     if (!deviceCodeValue || !tokenUrl) return;
+    const run = ++pollingRun;
     isPolling = true;
     liveResult = null;
 
     const poll = async () => {
       const body = buildTokenRequestBody("device-code");
       const result = await performFetch(tokenUrl, body, false);
+      if (run !== pollingRun) return;
 
       // Check if still pending (authorization_pending error)
       if (result.body) {
@@ -499,6 +496,7 @@
             if (parsed.error === "slow_down") {
               pollingIntervalSec += 5;
             }
+            setTimeout(() => { if (run === pollingRun) poll(); }, pollingIntervalSec * 1000);
             return;
           }
         } catch {
@@ -511,16 +509,11 @@
       liveResult = result;
     };
 
-    pollingTimerId = setInterval(poll, pollingIntervalSec * 1000);
-    // Also fire immediately
     poll();
   }
 
   function stopPolling() {
-    if (pollingTimerId) {
-      clearInterval(pollingTimerId);
-      pollingTimerId = null;
-    }
+    pollingRun++;
     isPolling = false;
   }
 
@@ -530,6 +523,11 @@
   }
 
   // --- Initialization & callback detection ---
+
+  function checkState(restored: boolean, returned: string | null): CallbackResult["state"] {
+    if (!restored) return "unknown";
+    return (returned ?? "") === stateParam ? "match" : "mismatch";
+  }
 
   function detectCallback() {
     const url = new URL(window.location.href);
@@ -548,6 +546,7 @@
         type: "code",
         params,
         flow: restored ? activeFlow : "authorization-code",
+        state: checkState(restored, search.get("state")),
       };
 
       // Clean up URL
@@ -557,7 +556,7 @@
 
     // Check for error callback: ?error=...
     if (search.has("error")) {
-      restoreFlowState();
+      const restored = restoreFlowState();
       const params: Record<string, string> = {};
       for (const [key, value] of search.entries()) {
         params[key] = value;
@@ -567,6 +566,7 @@
         type: "error",
         params,
         flow: activeFlow,
+        state: checkState(restored, search.get("state")),
       };
 
       window.history.replaceState({}, "", url.pathname);
@@ -575,7 +575,7 @@
 
     // Check for implicit callback: #access_token=...
     if (hash && hash.includes("access_token=")) {
-      restoreFlowState();
+      const restored = restoreFlowState();
       const fragment = new URLSearchParams(hash.substring(1));
       const params: Record<string, string> = {};
       for (const [key, value] of fragment.entries()) {
@@ -586,6 +586,7 @@
         type: "token",
         params,
         flow: "implicit",
+        state: checkState(restored, fragment.get("state")),
       };
       activeFlow = "implicit";
 
@@ -1092,8 +1093,16 @@
           </div>
           <pre class="text-xs font-mono whitespace-pre-wrap break-all bg-(--color-bg) p-2 border border-(--color-border) overflow-x-auto {callbackResult.type === 'error' ? 'text-(--color-error-text)' : 'text-(--color-text-muted)'}">{JSON.stringify(callbackResult.params, null, 2)}</pre>
 
+          {#if callbackResult.state === "mismatch"}
+            <p class="mt-2 text-xs text-(--color-error-text)">The returned state is not the one that was sent. The response may come from another request, so do not use it.</p>
+          {:else if callbackResult.state === "match"}
+            <p class="mt-2 text-xs text-(--color-text-muted)">The returned state matches the one that was sent.</p>
+          {:else}
+            <p class="mt-2 text-xs text-(--color-text-muted)">This tab did not start the request, so the state cannot be checked.</p>
+          {/if}
+
           <!-- Exchange code button for auth code flows -->
-          {#if callbackResult.type === "code" && (callbackResult.flow === "authorization-code" || callbackResult.flow === "authorization-code-pkce")}
+          {#if callbackResult.state !== "mismatch" && callbackResult.type === "code" && (callbackResult.flow === "authorization-code" || callbackResult.flow === "authorization-code-pkce")}
             <button
               onclick={() => exchangeCode(callbackResult!.params.code)}
               disabled={isLoading}

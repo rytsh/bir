@@ -97,9 +97,9 @@ export const convertersGuides: Record<string, ToolGuide> = {
       "Copy the result, or select Swap to convert it back.",
     ],
     faq: [
-      { question: "How do I convert JSON to CSV?", answer: "Choose JSON as the source and CSV as the output. Use a list of flat objects, where each object becomes a row. Nested objects do not fit in CSV cells and should be flattened first." },
+      { question: "How do I convert JSON to CSV?", answer: "Choose JSON as the source and CSV as the output. Use a list of objects, where each object becomes a row. Nested objects and lists are written as JSON text in one cell, so flatten them first if you need separate columns." },
       { question: "Why can't my JSON array be converted to TOML?", answer: "A TOML file must be a table of keys and values. Put the array inside an object, for example {\"items\": [...]}." },
-      { question: "Are comments and XML attributes kept?", answer: "No. Only the data is converted, so comments in YAML or TOML are lost. XML attributes are ignored; only elements and their text are read." },
+      { question: "Are comments and XML attributes kept?", answer: "Comments are lost, because only the data is converted. XML attributes are kept as keys that start with @_, and such keys become attributes again in XML output." },
       { question: "Is my data uploaded?", answer: privacyAnswer },
     ],
   },
@@ -133,7 +133,7 @@ export const convertersGuides: Record<string, ToolGuide> = {
     faq: [
       { question: "How do I minify JSON?", answer: "Choose JSON, set Indent to Minified, and select Format. All spaces and line breaks between values are removed." },
       { question: "Are comments kept?", answer: "Not in YAML and TOML, because the data is read and written again. JSON with comments is not valid JSON and gives an error." },
-      { question: "Can formatting HTML change my page?", answer: "It can. Spaces around text are removed, also inside pre elements, and codes such as &lt; are written as plain characters. Check the result before you use it." },
+      { question: "Can formatting HTML change my page?", answer: "It can. New line breaks are added around inline elements such as links, which can add or remove a visible space. The content of pre, textarea, script, and style elements is not changed." },
       { question: "Is my code uploaded?", answer: privacyAnswer },
     ],
   },

@@ -894,17 +894,19 @@
       
       ctx.drawImage(img, 0, 0);
 
-      // Get the clean image as blob
+      // Browsers cannot write GIF and some other formats, so those become PNG.
+      const outputType = ["image/jpeg", "image/webp"].includes(imageFile.type) ? imageFile.type : "image/png";
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((b) => {
           if (b) resolve(b);
           else reject(new Error("Failed to create blob"));
-        }, imageFile!.type === "image/png" ? "image/png" : "image/jpeg", 0.95);
+        }, outputType, 0.95);
       });
 
       // Download the clean image
       const link = document.createElement("a");
-      const cleanFileName = imageFile.name.replace(/(\.[^.]+)$/, "_clean$1");
+      const [, baseName, extension] = /^(.*?)(\.[^.]+)?$/.exec(imageFile.name)!;
+      const cleanFileName = `${baseName}_clean${blob.type === imageFile.type && extension ? extension : `.${blob.type.split("/")[1]}`}`;
       link.href = URL.createObjectURL(blob);
       link.download = cleanFileName;
       link.click();
